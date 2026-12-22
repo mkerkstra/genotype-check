@@ -4,7 +4,7 @@
 |---|---|---|
 | Match known alleles from a table | Allele names are historical, so they can't be worked out from sequence | Naming any *recA* mutation `recA1` |
 | Take an assembled genome first | That was the stated need, and it runs with no installs | breseq on raw reads: more sensitive, and the likely next step |
-| Look only at the genes in the table | Small enough to read and check by hand | Comparing the whole genome |
+| Look only at the genes in the table. *Changed later: see the survey, below* | Small enough to read and check by hand | Comparing the whole genome |
 | Check every row against MG1655 | Papers number codons differently; catches off-by-one | Trusting the table |
 | Keep `hsdR17` with no definition | Honest about the gap, and still shows any *hsdR* change | Leaving it out, or guessing |
 | AI proposes rows, a person approves | One wrong row gives confident wrong answers | Letting AI fill in the table |
@@ -21,4 +21,5 @@
 | Measure big deletions from the DNA on both sides | Works even when a prophage brought some of the genes back, as in NEB 5-alpha | Asking whether each gene is missing |
 | If one copy of a gene has a deletion and another is whole, say "can't tell" | Safe. It means XL1-Blue's M15, on its F plasmid beside a damaged *lacZ*, won't be confirmed | Counting any one copy as proof |
 | Credit every source in one file, and on the page | Open licenses require it, and it lets people check us | Links in the table alone |
+| Keep one plan that governs the project, in Markdown | GitHub shows it with diagrams, and a pull request shows exactly what changed | A designed web page: nicer to look at, but harder to review and easier to let go stale |
 | Read papers through Europe PMC, and only CC BY ones | It's built for programs, and the license allows reuse | Getting around a publisher's block |
