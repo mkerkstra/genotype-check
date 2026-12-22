@@ -45,6 +45,10 @@ On a phone, **Take a photo of the label** reads the tube label into the label bo
 uploading anything. It suits printed labels. Handwriting usually has to be typed in, and anything
 it reads should be checked against the photo.
 
+**`main` is the live site.** Vercel publishes https://genotype-check.vercel.app each time `main`
+changes, and builds a private preview for other branches. So use a pull request, and wait for the
+checks to pass before merging: publishing doesn't wait for them.
+
 ## Reading the verdicts
 
 | Verdict | Meaning |
