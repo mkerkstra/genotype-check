@@ -1,6 +1,7 @@
 # Sources and credits
 
-Everything this project takes from someone else, and on what terms. Add a line here in the same
+Everything this project takes from someone else, and on what terms. The
+[MIT license](../LICENSE) covers our own work, not what is listed here. Add a line here in the same
 pull request that adds a source. None of these authors or organizations made or endorsed this tool.
 
 ## Genomes

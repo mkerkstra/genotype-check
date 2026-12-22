@@ -87,3 +87,9 @@ Never commit unpublished sequences or anything else private, because anyone can 
 Every paper, genome and tool we use is credited in [docs/SOURCES.md](docs/SOURCES.md) and on the
 web page. Allele facts are written in our own words, with a link to each source. ECGRC's site
 shows no reuse terms, so ask them before copying records in bulk.
+
+## License
+
+Our code and docs are under the [MIT license](LICENSE): use them for anything, but keep the
+notice. It doesn't cover other people's work in this repo, such as the genomes and the short
+quotes from papers. [docs/SOURCES.md](docs/SOURCES.md) lists the terms for those.
