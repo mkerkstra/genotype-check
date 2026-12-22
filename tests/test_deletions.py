@@ -8,7 +8,15 @@ import pytest
 from genotype_check.__main__ import ROOT, analyse
 from genotype_check.alleles import load_alleles
 from genotype_check.report import AlleleResult, match_label
-from genotype_check.sequences import CODONS, reverse_complement, translate
+from genotype_check.sequences import (
+    CODONS,
+    read_flanks,
+    read_reference,
+    reverse_complement,
+    translate,
+)
+from scripts.build_reference import small_reference
+from scripts.fetch_papers import is_cc_by
 from tests.fake_genome import GENES, genbank, genome, random_dna
 
 FULL = genome()
@@ -130,3 +138,33 @@ def test_shipped_table_has_no_name_twice() -> None:
     names = [n for a in alleles for n in (a.name, *a.other_names)]
     assert len(match_label(names, alleles)) == len(alleles)
     assert len(set(names)) == len(names)
+
+
+def test_a_whole_copy_beside_a_deleted_one_is_cant_tell(look: Look) -> None:
+    """XL1-Blue is like this: its F plasmid carries M15, and its chromosome has another lacZ."""
+    small = look(FULL, without_codons(12, 42))[0]
+    assert (small["status"], small["why"]) == ("can't tell", "copies of hsdR disagree")
+
+
+def test_short_reference_keeps_the_edges_of_a_big_deletion(tmp_path: Path) -> None:
+    full, short = tmp_path / "full.gb", tmp_path / "short.gb"
+    full.write_text(genbank())
+    genes, _ = read_reference(full)
+    flanks = read_flanks(full, "Δ(endA-gyrA)2", "endA", "gyrA")
+    text = small_reference({"hsdR": genes["hsdR"]}, {}, {"Δ(endA-gyrA)2": flanks})
+    short.write_text(text, encoding="utf-8")
+    assert read_flanks(short, "Δ(endA-gyrA)2", "endA", "gyrA") == flanks
+
+
+def test_shipped_table_and_reference_fit_together() -> None:
+    """Fails if someone adds a row but doesn't run scripts/build_reference.py."""
+    small = ROOT / "reference" / "MG1655_genes.gb"
+    result = analyse(ROOT / "web" / "example.fasta", small, ROOT / "alleles.csv")
+    assert len(result["alleles"]) == len(load_alleles(ROOT / "alleles.csv"))
+
+
+def test_only_the_papers_own_license_counts() -> None:
+    cc_by = "<license><p>https://creativecommons.org/licenses/by/4.0/</p></license>"
+    no_ads = cc_by.replace("/by/", "/by-nc/")
+    assert is_cc_by(f"<front>{cc_by}</front><body/>")
+    assert not is_cc_by(f"<front>{no_ads}</front><body>{cc_by}</body>")

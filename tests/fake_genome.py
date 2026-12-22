@@ -1,7 +1,7 @@
 """A small made-up genome where we know every mutation, because we put it there.
 
 The genes are random, but have the real alleles' amino acids at the real
-positions. That way the tests exercise the alleles.csv we actually ship.
+positions, so the rows in tests/table.csv fit it.
 """
 
 import random

@@ -22,6 +22,13 @@ def plain_text(xml: str) -> str:
     return html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", xml))).strip()
 
 
+def is_cc_by(xml: str) -> bool:
+    """Read the paper's own license. A CC BY link elsewhere, such as in a reference, won't do."""
+    header = xml.partition("</front>")[0]
+    licenses = re.findall(r"<license\b.*?</license>", header, re.DOTALL)
+    return any("creativecommons.org/licenses/by/" in text for text in licenses)
+
+
 def main() -> None:
     """Fetch each paper we don't have yet, and refuse any that isn't CC BY."""
     PAPERS.mkdir(parents=True, exist_ok=True)
@@ -39,7 +46,7 @@ def main() -> None:
                 xml = reply.read().decode()
         except OSError as problem:
             raise SystemExit(f"{paper}: couldn't download it ({problem}). Try again.") from None
-        if "creativecommons.org/licenses/by/" not in xml:
+        if not is_cc_by(xml):
             raise SystemExit(f"{paper} isn't under CC BY, so don't copy it. Read it yourself.")
         (PAPERS / name).write_text(plain_text(xml), encoding="utf-8")
         print(f"{name}: downloaded, CC BY")
