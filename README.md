@@ -41,6 +41,10 @@ The same Python runs inside the visitor's browser, so a genome is never uploaded
     uv run python scripts/build_web.py               # collects everything into public/
     uv run python -m http.server -d public 8000      # then open http://localhost:8000
 
+On a phone, **Take a photo of the label** reads the tube label into the label box, also without
+uploading anything. It suits printed labels. Handwriting usually has to be typed in, and anything
+it reads should be checked against the photo.
+
 ## Reading the verdicts
 
 | Verdict | Meaning |

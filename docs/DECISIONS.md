@@ -12,3 +12,4 @@
 | Load Pyodide from a public CDN (jsDelivr) | Nothing extra to host; version is pinned | Bundling it. Downside: the page needs that CDN to be up |
 | uv, Ruff, mypy and pytest for development | Widely used, and one command runs them all | More tools, or none. The tool itself still needs only Python |
 | Python 3.14 for development, 3.12 or newer to run it | 3.14 is what the web page's Pyodide uses | Whatever each computer happens to have |
+| Read label photos on the phone with Tesseract | Free, and the photo stays private | An AI vision service: likely better with handwriting, but it needs an account, costs money and uploads the photo |
