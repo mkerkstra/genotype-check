@@ -1,0 +1,31 @@
+# How it works
+
+    genome.fasta ──> sequences.py ──> evidence.py ──> report.py ──> text report
+                                          ^                ^
+                       MG1655.gb ─────────┤                └── the label on the tube
+                       alleles.csv ───────┘ (alleles.py checks it first)
+
+| File | Job |
+|---|---|
+| `alleles.csv` | The biology: which change defines each allele, what it does, who says so |
+| `sequences.py` | Reads genome files, translates DNA |
+| `alleles.py` | Loads the table, and stops if it disagrees with the reference |
+| `evidence.py` | Finds each gene in the assembly and reads the spot that matters |
+| `report.py` | Compares the evidence with the label |
+| `__main__.py` | The command line; joins the steps |
+
+## The one idea to understand: offsets
+
+Cut the reference gene into overlapping 21-letter words and look for each in the genome.
+For every match, subtract: position in genome − position in gene. That's the offset.
+
+- **Same offset on both sides of a codon:** the gene lines up, so we can read that codon.
+- **Offset jumps by about 1,336 partway through:** that much extra DNA is in the gene.
+  If it matches IS2, that's `relA1`. (IS2 is 1,331 letters, plus a few copied at the join.)
+- **No match on one side:** the assembly breaks there, so we can't tell.
+
+## Check yourself
+
+1. Why is `recA1` at codon 161 here, when its source says Gly 160?
+2. A strain has a new stop codon in *recA*. What will the report say, and why not `recA1`?
+3. Change `WORD` to 5 in `evidence.py`. What do you expect to happen? Try it, then undo it.

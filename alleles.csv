@@ -1,0 +1,6 @@
+allele,gene,kind,ref_aa,codon,alt_aa,element,source_name_for_change,effect,source,source_url,checked_by
+recA1,recA,substitution,G,161,D,,"Gly160Asp (leaves out the start Met, so codon 161 here)",Blocks homologous recombination; plasmids are more stable,"ECGRC record, citing Kawashima 1984",https://ecgrc.net/CGSC/Mutation.php?ID=4691,
+endA1,endA,substitution,E,208,K,,E208K,Knocks out endonuclease I; cleaner plasmid preps,"ECGRC record, citing Durfee 2008",https://ecgrc.net/CGSC/Mutation.php?ID=5430,
+gyrA96,gyrA,substitution,D,87,N,,GAC to AAC at codon 87,Altered DNA gyrase; resistant to nalidixic acid,ECGRC record (no paper listed),https://ecgrc.net/CGSC/Mutation.php?ID=6781,
+relA1,relA,insertion,,85,,IS2,IS2 between codons 85 and 86,Weakens the stringent response (less ppGpp made),Metzger 1989,https://www.jbc.org/article/S0021-9258(19)30059-6/fulltext,
+hsdR17,hsdR,unknown,,,,,Exact change not found in any source we checked,No EcoKI restriction; methylation still works,ECGRC record (gives no exact change),https://ecgrc.net/CGSC/Mutation.php?ID=5437,
