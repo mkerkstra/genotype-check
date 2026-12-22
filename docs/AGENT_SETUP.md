@@ -34,8 +34,8 @@ Codex reads `AGENTS.md` by itself. It only reads the others because `AGENTS.md` 
 > dependencies, and the stages from MVP to a full version for a lab of NUMBER researchers. Ask me
 > about anything you'd otherwise have to guess.
 >
-> It's for people first and agents second. Use diagrams where they make it clearer, and think about
-> what a reader needs first. This is the main document for the project, so keep it up to date as we
+> It's for people first and agents second. Use diagrams and polish where they help, and think
+> about design and what a reader needs first. This is the main document for the project, so keep it up to date as we
 > work.
 >
 > Put specs for features or milestones in `docs/specs/`, and link them from the plan.

@@ -26,3 +26,8 @@ def test_specs_name_real_tests() -> None:
     tests = "".join(f.read_text(encoding="utf-8") for f in (ROOT / "tests").glob("*.py"))
     named = {n for s in SPECS for n in re.findall(r"`(test_\w+)`", s.read_text(encoding="utf-8"))}
     assert {n for n in named if f"def {n}(" not in tests} == set()
+
+
+def test_files_named_in_agents_md_exist() -> None:
+    names = re.findall(r"`([\w./-]+\.(?:md|csv|py|gz))`", (ROOT / "AGENTS.md").read_text("utf-8"))
+    assert [n for n in names if not (ROOT / n).exists()] == []

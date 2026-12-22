@@ -44,6 +44,7 @@ specific question. Also stop and ask if you've tried three times and it still do
 - **Never drop work silently.** If you skip, shorten, fake or put off anything, add it to "Deferred"
   in `docs/PLAN.md`, and end that message with a **Deferred** list: what, why, and what would
   unblock it. If nothing was deferred, say "Deferred: nothing".
+  Waiting for my answer isn't deferring.
 
 # Rules for this project
 - Code decides the genotype, never an AI model. Every effect shown comes from `alleles.csv`, with its source.

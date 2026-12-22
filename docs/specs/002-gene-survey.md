@@ -21,7 +21,7 @@ have no source for. People still want to see what changed.
 | Known answer | From | Test |
 |---|---|---|
 | MG1655 against itself: no changes | It's the reference | `test_mg1655_matches_itself` |
-| NEB 5-alpha: 97.2 kb gone from *mmuP*, and five more changes | Its genome paper | `test_neb_5_alpha_matches_its_genome_paper` |
+| NEB 5-alpha: 97.2 kb gone from *mmuP*, and six more changes | Its genome paper | `test_neb_5_alpha_matches_its_genome_paper` |
 | A gap between contigs isn't called a deletion | Our rule | `test_missing_between_contigs_is_not_called_deleted` |
 
 The whole-genome tests need `scripts/fetch_genomes.py` first, so GitHub skips most of them.

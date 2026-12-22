@@ -30,7 +30,7 @@ hsdR17 is a stop codon, not a deletion. It's here because its row was proposed a
 
 ## Decisions
 - **Made:** compare protein across the join, not DNA. The real M15 cut falls inside codon 11.
-- **Open:** questions 2 to 5 in [the plan](../PLAN.md#decisions).
+- **Open:** questions 3 to 6 in [the plan](../PLAN.md#decisions).
 
 ## Deferred
 - A saved test on the real genomes, once the rows are approved.

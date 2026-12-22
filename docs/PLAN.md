@@ -2,6 +2,9 @@
 
 **This document governs the project.** If it disagrees with anything else, fix one of them.
 
+> **The stages below are a draft.** An AI wrote them from the code and docs, after the first version was
+> built. They aren't settled until the owner answers question 1.
+
 | Owner | Last checked against the code | Read it again when |
 |---|---|---|
 | The biologist who maintains this. *Name to be added* | 2026-12-22 | A stage ends, an allele row is approved, or the lab answers an open question |
@@ -16,7 +19,7 @@ What's missing is people: no one has checked the allele table against the origin
 
 **Next step:** a biologist checks the five live rows and the three proposed ones.
 
-## Stages
+## Stages (draft)
 
 ```mermaid
 flowchart LR
@@ -62,12 +65,12 @@ What has to be true first. A solid arrow blocks; a dotted one only helps.
 
 ```mermaid
 flowchart TD
-    P["A person who reads the papers"] --> T["A trusted allele table"]
+    P["MISSING<br/>A person who reads the papers"] --> T["A trusted allele table"]
     O["Papers we're allowed to use"] --> T
     T --> V["Verdicts people can rely on"]
-    G["Assembled genomes of our own strains"] --> V
+    G["MISSING<br/>Assembled genomes of our own strains"] --> V
     V --> L["The lab uses it"]
-    N["How many people and strains?"] --> B["Batch checks: how big, and where results live"]
+    N["MISSING<br/>How many people<br/>and strains?"] --> B["Batch checks: how big, and where results live"]
     B --> L
     E["ECGRC's OK to reuse records"] -.-> T
     classDef block fill:#ffe3dc,stroke:#b3402a,color:#4a160b
@@ -76,7 +79,7 @@ flowchart TD
     class O,T,V,L,B,E other
 ```
 
-Red boxes are the ones we don't have yet, and only people can supply them.
+Only people can supply the ones marked MISSING.
 
 | We depend on | If it goes wrong |
 |---|---|
@@ -91,13 +94,14 @@ Red boxes are the ones we don't have yet, and only people can supply them.
 
 | # | Question | Who | What it blocks |
 |---|---|---|---|
-| 1 | Are the five live rows right? | Biologist | Stage 2 |
-| 2 | Is hsdR17 the same change in every strain, or only in XL1-Blue? | Biologist | Approving that row |
-| 3 | Do all the listed spellings of M15 mean the same deletion? | Biologist | Approving that row |
-| 4 | Is `Δ(argF-lacZ)U169` the same as the paper's `Δ(argF-lac)169`? | Biologist | Approving that row |
-| 5 | One copy deleted, one whole: is "can't tell" right? It affects XL1-Blue | Biologist | Nothing. It's the safe answer for now |
-| 6 | How many people will use this, on how many strains? | Lab | Stage 3 |
-| 7 | Does the lab get assembled genomes, or raw reads? | Lab | [Spec 004](specs/004-raw-reads.md) |
+| 1 | Are these the right stages, in the right order, with the right finish lines? | Owner | What we work on next |
+| 2 | Are the five live rows right? | Biologist | Stage 2 |
+| 3 | Is hsdR17 the same change in every strain, or only in XL1-Blue? | Biologist | Approving that row |
+| 4 | Do all the listed spellings of M15 mean the same deletion? | Biologist | Approving that row |
+| 5 | Is `Δ(argF-lacZ)U169` the same as the paper's `Δ(argF-lac)169`? | Biologist | Approving that row |
+| 6 | One copy deleted, one whole: is "can't tell" right? It affects XL1-Blue | Biologist | Nothing. It's the safe answer for now |
+| 7 | How many people will use this, on how many strains? | Lab | Stage 3 |
+| 8 | Does the lab get assembled genomes, or raw reads? | Lab | [Spec 004](specs/004-raw-reads.md) |
 
 ### Who decides
 
@@ -128,10 +132,13 @@ Work we know about and chose not to do yet. **Nothing gets dropped without a lin
 | What | Why it's waiting | What would unblock it |
 |---|---|---|
 | Testing on a real phone, in Safari, and with a screen reader | The agent can't. It only tested phone-sized windows | A person with a phone |
+| Testing the "copy report" button, and how long a first visit takes to load | Not done yet | Someone trying it on an ordinary connection |
 | Testing the "not K-12" warning on the web page | Only tested in code | A non-K-12 genome that's fine to use |
 | fhuA2, phoA8, thi-1 and glnV44 | No open source with the exact change, or a kind the table can't hold | [LEADS.md](LEADS.md) has the state of each |
 | Alleles MG1655 itself carries, such as rph-1 | The table assumes the reference is normal | A person deciding how to show it |
 | Three genes where we disagree with the NEB 5-alpha paper | The paper may use another version of the reference | Someone to compare the versions |
+| One *lacZ* change can show under two names, `Δ(argF-lacZ)U169` and `Φ80Δ(lacZ)M15` | Both names contain *lacZ*, and we can't tell which one it belongs to | Approving those two rows |
+| A saved test of deletions on real genomes | The rows aren't approved, so it was run by hand | Approving the rows |
 | Collecting ECGRC records in bulk | Its site shows no reuse terms | A reply from contact@ecgrc.net |
 | Fixing misread photos of the other spellings in `other_names` | It only corrects main names | Approving a row that has them |
 | A spec for label photos | Small and working | The next change to it |
