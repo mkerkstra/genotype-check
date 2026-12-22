@@ -13,8 +13,12 @@ const WORDS = { // verdict from Python -> what we show, and how it looks
 };
 
 let file = null, busy = false, engine = "loading", report = "";
-const worker = new Worker("worker.js", { type: "module" });
+export const worker = new Worker("worker.js", { type: "module" });
 
+function fitLabel() {
+  $("label").style.height = "auto";
+  $("label").style.height = `${$("label").scrollHeight + 2}px`; // 2 for the underline
+}
 function say(text) { $("status").textContent = text; }
 function refresh() {
   $("go").disabled = busy || !file || engine === "broken";
@@ -99,6 +103,7 @@ function show(r) {
 }
 
 worker.onmessage = ({ data }) => {
+  if (data.photo !== undefined) return; // an answer for photo.js, not us
   if (data.ready) { engine = "ready"; if (busy) say("Checking…"); return; }
   if (data.broken) { engine = "broken"; finish("The checker couldn't load. Check your connection and reload the page."); return; }
   if (data.error) { finish(data.error); return; }
@@ -110,13 +115,23 @@ worker.onerror = () => { engine = "broken"; finish("The checker couldn't load. T
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); check(); });
 $("file").addEventListener("change", (e) => pick(e.target.files[0]));
-$("label").addEventListener("input", () => { $("result").hidden = true; });
+// Grow the label box so all of it can be read, and hide any result it no longer matches.
+$("label").addEventListener("input", () => {
+  $("result").hidden = true;
+  fitLabel();
+});
+// Enter checks the strain, as in a one-line box.
+$("label").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); check(); }
+});
+addEventListener("resize", fitLabel);
 $("example").addEventListener("click", async () => {
   try {
     const reply = await fetch("example.fasta");
     if (!reply.ok) throw new Error();
     pick(new File([await reply.blob()], "NEB 5-alpha (just the checked genes)"));
     $("label").value = EXAMPLE_LABEL;
+    fitLabel();
     check();
   } catch { say("Couldn't load the example. Check your connection."); }
 });

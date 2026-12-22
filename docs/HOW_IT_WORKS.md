@@ -20,6 +20,10 @@
 (Python built to run in a browser) and calls the same `analyse` function as the command line.
 So a fix in `genotype_check/` fixes both. JavaScript never makes a biology decision.
 
+`web/photo.js` handles a photo of the label. Tesseract, a free text reader, turns it into words.
+Then `label_photo.py` fixes look-alikes such as `recAl` → `recA1`, but only for names in our
+table. An unclear read leaves the box empty: a misread label would give a wrong verdict.
+
 `reference/MG1655_genes.gb` holds just the genes we check, cut from the full genome. After
 adding an allele in a new gene, run `uv run python scripts/build_reference.py`, or the tool will stop.
 

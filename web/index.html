@@ -15,8 +15,20 @@
     <p>Give it an assembled <i>E. coli</i> K-12 genome. It looks for five classic lab mutations and shows its evidence.</p>
     <form id="form">
       <label class="tube"><span>What the tube says <em>(optional)</em></span>
-        <input id="label" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="recA1 endA1 gyrA96(NalR) relA1">
+        <textarea id="label" rows="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="recA1 endA1 gyrA96 relA1"></textarea>
       </label>
+      <div class="actions photo-actions">
+        <label class="button plain" id="cameraButton">Take a photo of the label<input id="camera" type="file" accept="image/*" capture="environment"></label>
+        <label class="button plain">Use a saved photo<input id="picture" type="file" accept="image/*"></label>
+      </div>
+      <div id="photo" hidden>
+        <canvas id="canvas" role="img" aria-label="Your photo of the label"></canvas>
+        <p id="photoStatus" role="status"></p>
+        <div class="actions">
+          <button id="rotate" type="button" class="plain">Rotate</button>
+          <button id="removePhoto" type="button" class="plain">Remove photo</button>
+        </div>
+      </div>
       <label class="drop" id="drop">
         <input id="file" type="file" accept=".fasta,.fa,.fna,.fas,.txt,.gz">
         <strong id="fileName">Choose a genome, or drop it here</strong>
@@ -28,7 +40,7 @@
         <span id="status" role="status"></span>
       </div>
     </form>
-    <p class="private">Your genome isn't uploaded. The check runs in this browser tab.</p>
+    <p class="private">Your genome and photo aren't uploaded. Everything runs in this browser tab.</p>
   </div>
 </header>
 
@@ -56,5 +68,6 @@
   </section>
 </main>
 <script type="module" src="app.js"></script>
+<script type="module" src="photo.js"></script>
 </body>
 </html>
