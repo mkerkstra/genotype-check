@@ -4,6 +4,7 @@ const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 
 const PYTHON = `
 import json, sys
+from pathlib import Path
 sys.path.insert(0, "/app")
 from genotype_check.__main__ import analyse
 from genotype_check.report import write_report
@@ -11,7 +12,7 @@ from genotype_check.report import write_report
 def check(label):
     """Analyse the uploaded genome; return JSON with a result or a plain-English error."""
     try:
-        r = analyse("/genome", "/app/reference.gb", "/app/alleles.csv", label or None)
+        r = analyse(Path("/genome"), Path("/app/reference.gb"), Path("/app/alleles.csv"), label or None)
         return json.dumps({"result": r, "text": write_report(r)})
     except (ValueError, OSError) as problem:
         return json.dumps({"error": str(problem).replace("/genome", "This file")})

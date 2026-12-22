@@ -18,19 +18,28 @@ Not yet shown: that the tool finds `relA1` in a real strain that has it.
 
 ## Run
 
-Needs Python 3.8+ and nothing else.
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then in this folder:
 
-    python3 -m unittest                     # tests, no download needed
-    python3 scripts/fetch_genomes.py        # get two real genomes from NCBI to try
-    python3 -m genotype_check data/MG1655.fasta
-    python3 -m genotype_check my_strain.fasta --label "recA1 endA1 gyrA96(NalR)"
+    uv sync                                       # sets up the right Python and tools
+    uv run genotype-check web/example.fasta       # try it on real NEB 5-alpha genes
+    uv run genotype-check my_strain.fasta --label "recA1 endA1 gyrA96(NalR)"
+
+`uv run python scripts/fetch_genomes.py` downloads two whole genomes to test with.
+
+## Change the code
+
+Read [docs/PYTHON_PRACTICES.md](docs/PYTHON_PRACTICES.md) first. The short version:
+
+    git switch -c my-change                       # work on a branch
+    uv run python scripts/check.py --fix          # style, types and tests in one go
+    # commit, push, open a pull request; GitHub runs the same checks
 
 ## The web page
 
 The same Python runs inside the visitor's browser, so a genome is never uploaded.
 
-    python3 scripts/build_web.py                      # collects everything into public/
-    python3 -m http.server --directory public 8000    # then open http://localhost:8000
+    uv run python scripts/build_web.py               # collects everything into public/
+    uv run python -m http.server -d public 8000      # then open http://localhost:8000
 
 ## Reading the verdicts
 

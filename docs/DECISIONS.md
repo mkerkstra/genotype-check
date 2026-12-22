@@ -10,3 +10,5 @@
 | AI proposes rows, a person approves | One wrong row gives confident wrong answers | Letting AI fill in the table |
 | Run the check in the browser | Unpublished genomes stay on the user's computer, and there's no server to run | Uploading to a server |
 | Load Pyodide from a public CDN (jsDelivr) | Nothing extra to host; version is pinned | Bundling it. Downside: the page needs that CDN to be up |
+| uv, Ruff, mypy and pytest for development | Widely used, and one command runs them all | More tools, or none. The tool itself still needs only Python |
+| Python 3.14 for development, 3.12 or newer to run it | 3.14 is what the web page's Pyodide uses | Whatever each computer happens to have |

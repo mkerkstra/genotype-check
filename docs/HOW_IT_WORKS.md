@@ -21,7 +21,7 @@
 So a fix in `genotype_check/` fixes both. JavaScript never makes a biology decision.
 
 `reference/MG1655_genes.gb` holds just the genes we check, cut from the full genome. After
-adding an allele in a new gene, run `scripts/build_reference.py`, or the tool will stop.
+adding an allele in a new gene, run `uv run python scripts/build_reference.py`, or the tool will stop.
 
 ## The one idea to understand: offsets
 

@@ -1,0 +1,53 @@
+[project]
+name = "genotype-check"
+version = "0.1.0"
+description = "Check an E. coli K-12 strain's genotype from its assembled genome"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []  # the tool itself needs nothing beyond Python
+
+[project.scripts]
+genotype-check = "genotype_check.__main__:main"
+
+# Tools for working on the code. People who only run it don't need these.
+[dependency-groups]
+dev = ["mypy", "pytest", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.13.6,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+  "E", "F", "W",  # basic mistakes
+  "I",            # import order
+  "B",            # likely bugs
+  "UP",           # old-fashioned syntax
+  "SIM",          # needless complexity
+  "PTH",          # pathlib instead of os.path
+  "D",            # docstrings
+  "ANN",          # type hints
+  "RUF",
+]
+ignore = ["RUF001", "RUF002", "RUF003"]  # allow Δ and Φ, which real genotypes use
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]  # a test's name says what it checks
+"**/__init__.py" = ["D104"]
+
+[tool.mypy]
+strict = true
+files = ["genotype_check", "scripts", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"

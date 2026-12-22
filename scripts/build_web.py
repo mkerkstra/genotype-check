@@ -1,7 +1,8 @@
 """Collect the web page and the Python it runs into public/, ready to host.
 
-Run: python3 scripts/build_web.py
+Run: uv run python scripts/build_web.py
 """
+
 import json
 import shutil
 from pathlib import Path
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public"
 
 
-def build():
+def build() -> None:
     """Start fresh each time, so nothing old is left behind."""
     shutil.rmtree(OUT, ignore_errors=True)
     shutil.copytree(ROOT / "web", OUT)
@@ -18,7 +19,7 @@ def build():
     modules = sorted((ROOT / "genotype_check").glob("*.py"))
     for m in modules:
         shutil.copy(m, OUT / "genotype_check" / m.name)
-    (OUT / "modules.json").write_text(json.dumps([m.name for m in modules]))
+    (OUT / "modules.json").write_text(json.dumps([m.name for m in modules]), encoding="utf-8")
     shutil.copy(ROOT / "alleles.csv", OUT)
     shutil.copy(ROOT / "reference" / "MG1655_genes.gb", OUT / "reference.gb")
     print(f"Built {OUT.name}/ with {sum(f.is_file() for f in OUT.rglob('*'))} files")
