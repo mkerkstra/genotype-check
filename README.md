@@ -15,6 +15,9 @@ These describe the published genomes, not every tube. For NEB 5-alpha, the surve
 its [genome paper](https://europepmc.org/article/PMC/PMC5105096) on two deletions, two frameshifts
 and three amino acid changes. It disagrees on three genes, listed in [docs/LEADS.md](docs/LEADS.md).
 
+**Where this is going:** [docs/PLAN.md](docs/PLAN.md). **Using it as an example for your own AI-assisted
+project:** [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md).
+
 ## Two kinds of answer
 
 - **Named alleles**, such as `recA1`, come from `alleles.csv`. Each has a source.

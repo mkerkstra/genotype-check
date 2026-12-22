@@ -1,0 +1,28 @@
+"""Keep the plan, the specs and the links between our docs in step."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from genotype_check.__main__ import ROOT
+
+DOCS = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
+SPECS = sorted((ROOT / "docs" / "specs").glob("[0-9]*.md"))
+
+
+@pytest.mark.parametrize("doc", DOCS, ids=lambda d: d.relative_to(ROOT).as_posix())
+def test_links_between_our_files_work(doc: Path) -> None:
+    links = re.findall(r"\]\(([^)#:\s]+)(?:#[^)]*)?\)", doc.read_text(encoding="utf-8"))
+    assert [link for link in links if not (doc.parent / link).exists()] == []
+
+
+@pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.stem)
+def test_plan_lists_every_spec(spec: Path) -> None:
+    assert f"specs/{spec.name}" in (ROOT / "docs" / "PLAN.md").read_text(encoding="utf-8")
+
+
+def test_specs_name_real_tests() -> None:
+    tests = "".join(f.read_text(encoding="utf-8") for f in (ROOT / "tests").glob("*.py"))
+    named = {n for s in SPECS for n in re.findall(r"`(test_\w+)`", s.read_text(encoding="utf-8"))}
+    assert {n for n in named if f"def {n}(" not in tests} == set()
