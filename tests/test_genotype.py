@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from genotype_check.__main__ import ALL_GENES, ROOT, analyse, run, survey_genome
+from genotype_check.evidence import find_genes
 from genotype_check.report import Result, parse_label
 from genotype_check.sequences import read_fasta, reverse_complement, translate
 from tests.fake_genome import GENES, IS2, genbank, genome, insert, random_dna, swap
@@ -150,6 +151,17 @@ def test_wrong_files_are_refused(tmp_path: Path, text: str, message: str) -> Non
     path.write_text(text)
     with pytest.raises(ValueError, match=message):
         read_fasta(path)
+
+
+@pytest.mark.parametrize("before", range(10))
+def test_a_short_matching_piece_is_found_wherever_it_starts(before: int) -> None:
+    """The scan reads every 10th word, so a piece of 10 words must be caught at any position."""
+    gene = random_dna(300)
+    piece = "N" * before + gene[60:90] + "N" * 40
+    _, matches = find_genes({"c": piece}, {"geneX": gene})
+    assert matches["geneX"] == {("c", "+"): {before - 60: list(range(60, 70))}}
+    _, matches = find_genes({"c": piece.replace(gene[60:90], gene[60:89])}, {"geneX": gene})
+    assert matches["geneX"] == {}
 
 
 def test_label_parsing() -> None:

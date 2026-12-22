@@ -17,4 +17,5 @@
 | Work out repeated words once, when building the reference | Repeats caused false changes in genes that were fine | Checking for repeats on every run |
 | Show the label answer first, and every gene in a second tab | "Is this the right strain?" is the question on the bench; 200 changes would bury it | One long page, or a list with a separate detail screen |
 | Keep one whole genome in Git, for the web example | The real check on a real genome, and the tests can run it on GitHub | Five cut-out genes, which can't show the survey; or downloading it from NCBI on every build |
+| Skip what's already explained: jump past identical genes, and read every 10th word for the label check | Several times faster in plain Python, with the same answers on every genome we tried | NumPy or a compiled aligner: faster still, but a big download and harder to follow |
 | Read papers through Europe PMC, and only CC BY ones | It's built for programs, and the license allows reuse | Getting around a publisher's block |

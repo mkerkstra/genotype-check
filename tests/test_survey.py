@@ -1,6 +1,7 @@
 """Survey a made-up chromosome of 40 genes where we choose every change."""
 
 import random
+from dataclasses import replace
 
 import pytest
 
@@ -139,6 +140,18 @@ def test_label_name_points_to_its_gene_without_naming_the_allele() -> None:
     )
     found = match_label_genes(["fhuA2", "thi-1", "phoA", "fhuAB"], seen)
     assert [(g["name"], g["gene"]) for g in found] == [("fhuA2", "fhuA")]
+
+
+def test_a_gene_inside_an_identical_gene_is_still_found() -> None:
+    """locate jumps to the end of an identical gene, so it must not jump past this one."""
+    big = GENES[20]
+    inner = Gene("innX", big.start + 300, big.start + 600, "made-up", frozenset(), big.dna[300:600])
+    # A real reference never uses a word it has twice, so big keeps only words outside inner.
+    big = replace(big, repeats=frozenset(range(280, 600)))
+    genes = [*GENES[:20], big, inner, *GENES[21:]]
+    result = survey(genes, ELEMENTS, {"c0": chromosome()})
+    assert result["changes"] == []
+    assert result["unchanged"]["innX"] == "identical"
 
 
 def test_every_gene_is_accounted_for() -> None:
