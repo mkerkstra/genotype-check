@@ -9,12 +9,10 @@ genome; it reports the genotype, the evidence, and what it can't tell.
 
 **[Try it in your browser](https://genotype-check.vercel.app)**. Your genome is never uploaded.
 
-| I want to | Go to |
-|---|---|
-| See where this is going | [The project plan](https://genotype-check.vercel.app/plan.html), or [the file it's built from](docs/PLAN.md) |
-| Copy this setup for my own AI-assisted project | [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md) |
-| Understand the code | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) |
-| Check or add an allele | [docs/BUILDING_THE_TABLE.md](docs/BUILDING_THE_TABLE.md) |
+- **See where this is going:** [the project plan](https://genotype-check.vercel.app/plan.html), built from [this file](docs/PLAN.md)
+- **Copy this setup for your own AI-assisted project:** [the agent setup guide](docs/AGENT_SETUP.md)
+- **Understand the code:** [how it works](docs/HOW_IT_WORKS.md)
+- **Check or add an allele:** [building the table](docs/BUILDING_THE_TABLE.md)
 
 ## What you get
 
