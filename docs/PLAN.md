@@ -58,6 +58,7 @@ Don't start a stage 3 feature while stage 2 is open, unless a person decides to.
 | Named deletions | Built. Waiting for a person to approve the rows that use it | [003](specs/003-deletions.md) |
 | Read a label from a photo | Live | None yet, see [Deferred](#deferred) |
 | Start from raw reads | Draft. Nothing built | [004](specs/004-raw-reads.md) |
+| Show this plan as a designed page | Live | [005](specs/005-plan-page.md) |
 
 ## Critical dependencies
 

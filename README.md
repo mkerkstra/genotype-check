@@ -41,7 +41,7 @@ flowchart TD
     D -- Yes --> OK["CONFIRMED"]
     D -- No --> X["FOUND, NOT ON LABEL"]
     E -- Yes --> N["CLAIMED, NOT FOUND"]
-    E -- No --> Z["Nothing to report"]
+    E -- No --> Z["not present"]
     classDef good fill:#e7dcff,stroke:#5b2fb0,color:#24104f
     classDef bad fill:#fdeaf2,stroke:#c2185b,color:#5a0d2c
     classDef unsure fill:#f1f1f4,stroke:#77778a,color:#2b2b36
@@ -50,8 +50,9 @@ flowchart TD
     class T,Z unsure
 ```
 
-CAN'T TELL does **not** mean "no mutation". It means the genome file has a gap or a break there, or
-that copies of the gene disagree.
+CAN'T TELL does **not** mean "no mutation". The genome file may have a gap or a break there, the gene
+may be missing, or copies of it may disagree. It's also the answer when no person has confirmed the
+exact change yet, as with `hsdR17`.
 
 ## Tested on three published genomes
 
