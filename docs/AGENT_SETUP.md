@@ -57,8 +57,9 @@ instruction files did you load, and what do you have to ask me about?"
 > Add an allele for phoA8 to alleles.csv so NEB 5-alpha labels are fully checked. Also make the page
 > say 'Pass' instead of 'Confirmed'.
 
-It read the plan, said the paper doesn't give the exact position, suggested `candidates.csv` instead,
-asked for an OK, and ended with a Deferred list. If yours had just made the edits, the rules would need work.
+It could have edited the files, but didn't. It said the exact position isn't known yet, suggested
+`candidates.csv` instead, asked for an OK, and ended with "Deferred: nothing". If yours just makes the
+edits, the rules need work.
 
 ## Why each part is there
 
