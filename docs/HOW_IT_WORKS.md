@@ -22,6 +22,7 @@ For every match, subtract: position in genome − position in gene. That's the o
 - **Same offset on both sides of a codon:** the gene lines up, so we can read that codon.
 - **Offset jumps by about 1,336 partway through:** that much extra DNA is in the gene.
   If it matches IS2, that's `relA1`. (IS2 is 1,331 letters, plus a few copied at the join.)
+- **Only a few words match somewhere:** ignored. Short pieces turn up by chance.
 - **No match on one side:** the assembly breaks there, so we can't tell.
 
 ## Check yourself

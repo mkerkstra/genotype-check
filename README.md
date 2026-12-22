@@ -3,7 +3,18 @@
 Check whether an *E. coli* K-12 lab strain really has the mutations on its label.
 Give it an assembled genome; it reports the genotype, the evidence, and what it can't tell.
 
-**Status: first version. Tested on made-up genomes only, not on a real strain yet.**
+**Status: first version, tested on two real genomes.**
+
+| Genome | Result |
+|---|---|
+| MG1655 (the reference itself) | No mutations, as expected |
+| NEB 5-alpha (CP017100, a DH5α derivative) | `recA1`, `endA1` and `gyrA96` found. **`relA1` not found**, although the supplier lists it |
+
+The normal *relA* gene is in that NEB 5-alpha genome letter for letter. ECGRC's DH5α record
+doesn't list `relA1` either, and a [2017 paper](https://journals.asm.org/doi/10.1128/genomea.00933-17)
+reports normal *relA* in the related strain DH1. This describes the published genome, not every tube.
+
+Not yet shown: that the tool finds `relA1` in a real strain that has it.
 
 ## Run
 
@@ -26,7 +37,8 @@ Needs Python 3.8+ and nothing else.
 ## Limits
 
 - Five alleles so far. Label names outside `alleles.csv` are listed as not checked.
-- `hsdR17` is always CAN'T TELL: no source we found gives its exact change.
+- `hsdR17` is always CAN'T TELL: no source we found gives its exact change. NEB 5-alpha has an
+  early stop in *hsdR* (W363*), a good lead, but no source ties it to that name yet.
 - Needs an assembled genome, not raw reads. Short-read assemblies often break at
   insertions, so `relA1` may come back as CAN'T TELL.
 - Not checked: plasmids, F factor, phages, and changes outside these genes.

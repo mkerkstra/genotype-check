@@ -74,7 +74,8 @@ def read_reference(path):
         if where[1]:
             piece = reverse_complement(piece)
         gene = re.search(r'/gene="([^"]+)"', rest)
-        element = re.search(r'/mobile_element_type="insertion sequence:([^"\s]+)"', rest)
+        # NCBI adds a letter per copy (IS2A, IS2D); we want the family, IS2.
+        element = re.search(r'/mobile_element_type="insertion sequence:(IS\d+)', rest)
         if kind == "CDS" and gene:
             genes.setdefault(gene[1], piece)
         elif kind == "mobile_element" and element:

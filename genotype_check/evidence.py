@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from .sequences import reverse_complement, translate
 
 WORD = 21    # long enough that a chance match in a bacterial genome is very unlikely
+MIN_RUN = 10 # ignore line-ups with fewer matching words: short pieces turn up by chance
 NEAR = 120   # how close matches must be to both sides of a site to trust it
 
 PRESENT, ABSENT, CANT_TELL = "present", "absent", "can't tell"
@@ -42,7 +43,12 @@ def find_genes(contigs, genes):
         for pos in range(len(dna) - WORD + 1):
             for gene, i in words.get(dna[pos:pos + WORD], ()):
                 matches[gene][where][pos - i].append(i)
-    return strands, matches
+    kept = {}
+    for gene, places in matches.items():
+        long_runs = {where: {o: hits for o, hits in offsets.items() if len(hits) >= MIN_RUN}
+                     for where, offsets in places.items()}
+        kept[gene] = {where: offsets for where, offsets in long_runs.items() if offsets}
+    return strands, kept
 
 
 def _touching(offsets, left_end, right_start):

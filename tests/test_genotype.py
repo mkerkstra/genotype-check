@@ -56,7 +56,7 @@ def genbank(dna_text):
                   f'                     /gene="{name}"']
     at = dna_text.index(IS2)
     lines += [f"     mobile_element  {at + 1}..{at + len(IS2)}",
-              '                     /mobile_element_type="insertion sequence:IS2"', "ORIGIN"]
+              '                     /mobile_element_type="insertion sequence:IS2A"', "ORIGIN"]
     lines += [f"{i + 1:9} {dna_text[i:i + 60].lower()}" for i in range(0, len(dna_text), 60)]
     return "\n".join(lines + ["//", ""])
 
@@ -152,6 +152,12 @@ class GenotypeTest(unittest.TestCase):
     def test_disagreeing_copies_are_cant_tell(self):
         self.assertEqual(self.verdict(self.report(genome(), swap("gyrA", 87, "AAC")), "gyrA96"), "CAN'T TELL")
 
+    def test_short_chance_match_is_ignored(self):
+        # Real MG1655 has a 22-letter piece of hsdR elsewhere. That isn't a second copy.
+        piece = GENES["hsdR"][747:769]
+        for stray in (piece, reverse_complement(piece)):
+            self.assertIn("  hsdR: none", self.report(genome() + stray + dna(200)))
+
     def test_hsdR17_is_always_cant_tell(self):
         self.assertEqual(self.verdict(self.report(genome()), "hsdR17"), "CAN'T TELL")
 
@@ -182,6 +188,26 @@ class GenotypeTest(unittest.TestCase):
         self.assertEqual(problems(row, self.dir, genes, {}), [])
         self.assertTrue(problems({**row, "quote": "Asp87 becomes Asn in gyrA96"}, self.dir, genes, {}))
         self.assertTrue(problems({**row, "ref_aa": "W"}, self.dir, genes, {}))
+
+
+REAL = ROOT / "data"
+
+
+@unittest.skipUnless((REAL / "NEB5alpha.fasta").exists() and (REAL / "MG1655.gb").exists(),
+                     "run scripts/fetch_genomes.py to include the real-genome tests")
+class RealGenomeTest(unittest.TestCase):
+    def test_mg1655_has_none(self):
+        text = run(REAL / "MG1655.fasta", REAL / "MG1655.gb", TABLE)
+        self.assertIn("none found", text)
+        for g in GENES:
+            self.assertIn(f"  {g}: none", text)
+
+    def test_neb_5_alpha(self):
+        """Its supplier lists relA1, but this genome carries the normal relA gene."""
+        text = run(REAL / "NEB5alpha.fasta", REAL / "MG1655.gb", TABLE)
+        self.assertIn("alleles only): endA1 gyrA96 recA1\n", text)
+        self.assertIn("  relA: none", text)
+        self.assertIn("  hsdR: W363*\n", text)
 
 
 if __name__ == "__main__":
