@@ -5,6 +5,19 @@ data/*
 !data/README.md
 public/
 .vercel/
+# Genomes and papers never go in Git, whatever folder they're in. The ones we mean to
+# publish are listed in tests/test_docs.py, and need `git add -f`.
+*.fa
+*.fna
+*.fasta
+*.fastq
+*.fq
+*.gb
+*.gbk
+*.gbff
+*.ab1
+*.gz
+*.pdf
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/

@@ -28,7 +28,7 @@
    than 90% of its normal length is called "probably broken". That's a rule of thumb, not proof.
 
 "Deleted" is only used when genes on both sides are on one contig and closer together than in
-MG1655. Otherwise it says "not found", because the assembly may just have a gap.
+MG1655. A stretch missing at the very ends of a file doesn't count. Otherwise it says "not found", because the assembly may just have a gap.
 
 ## The web page
 
@@ -64,6 +64,9 @@ For every match, subtract: position in genome − position in gene. That's the o
   is right too, that's the M15 deletion.
 - **Big deletions** use the same trick on the DNA either side of the missing genes. If those two
   pieces are 97,240 bp closer together than in MG1655, that much is gone.
+- **Two copies of a gene:** each copy's left side goes with its own right side. If the copies give
+  different answers, we can't tell.
+- **A row of Ns:** the assembler didn't know what was there, or how much. We can't tell either.
 - **No match on one side:** the assembly breaks there, so we can't tell.
 
 ## Check yourself

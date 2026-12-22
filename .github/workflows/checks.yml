@@ -34,3 +34,23 @@ jobs:
       - run: uv sync --locked
       - run: uv run python scripts/check.py
       - run: uv run python -m scripts.build_web
+
+  # The tests on real published genomes. They need a download from NCBI, so they run apart:
+  # if NCBI is down, only this job fails, and it doesn't block a merge.
+  whole-genomes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/*.fasta
+            data/*.gb
+          key: genomes-${{ hashFiles('scripts/fetch_genomes.py') }}
+      - run: uv sync --locked
+      - run: uv run python scripts/fetch_genomes.py
+      - run: uv run pytest -q tests/test_whole_genomes.py tests/test_genotype.py

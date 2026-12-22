@@ -16,7 +16,8 @@ checking by hand means knowing which base to look at in each gene.
 | **Not on the label** | FOUND, NOT ON LABEL | Not shown as a problem | CAN'T TELL |
 
 - Another change at the same spot doesn't count as the allele.
-- Copies that disagree, gaps and contig breaks give "can't tell".
+- Copies that disagree, gaps and contig breaks give "can't tell". That holds for two copies on one
+  contig, and for unreadable bases inside extra DNA.
 - The tool stops if the table doesn't fit MG1655, which catches papers that number codons differently.
 
 ## What it doesn't do
@@ -31,6 +32,8 @@ checking by hand means knowing which base to look at in each gene.
 | MG1655 has none of them | It's the reference | `test_whole_mg1655_has_no_mutations` |
 | The genes from published NEB 5-alpha have recA1, endA1 and gyrA96, but a normal *relA* | Its published genome | `test_real_neb_5_alpha_genes` |
 | Missing DNA is never "absent" | Our rule | `test_missing_evidence_is_cant_tell` |
+| Two copies on one contig that disagree are "can't tell" | Our rule | `test_two_copies_on_one_contig` |
+| Unreadable extra DNA is never "absent" | Our rule | `test_unreadable_insertion_is_cant_tell` |
 | A table that's off by one is refused | Our rule | `test_off_by_one_table_is_refused` |
 
 ## Decisions

@@ -9,6 +9,7 @@ amino acid or one insertion, so these always came back as "not checked".
 ## What it does
 - **Part of a gene is gone:** the size and the protein across the join must both match.
 - **A run of genes is gone:** measures the DNA between the two sides, allowing 1% for rounding.
+- **A gap of unreadable bases** in the stretch that matters gives "can't tell".
 - **Other spellings:** a row lists them, and the result shows the label's own spelling.
 
 ## What it doesn't do

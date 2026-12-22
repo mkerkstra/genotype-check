@@ -216,6 +216,8 @@ def write_report(result: Result) -> str:
         lines += [f"  {g['name']}: {g['gene']} {g['what']}" for g in result["label_genes"]]
     if result["survey"]:
         lines += _write_survey(result["survey"])
+    else:
+        lines += ["", "Every other gene: NOT COMPARED in this report."]
     unchecked = [a["name"] for a in result["alleles"] if not a["checked_by"]]
     if unchecked:
         lines += [
