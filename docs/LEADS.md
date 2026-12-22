@@ -8,9 +8,9 @@ not that the old name means that change.
 
 | Allele | Seen in | What a source says | Still needed |
 |---|---|---|---|
-| hsdR17 | NEB 5-alpha: *hsdR* stops at codon 363 | NEB paper lists hsdR17. KRX paper reports normal *hsdR* in KRX and DH1 | Any source giving its exact change |
-| phoA8 | NEB 5-alpha: 723 bp removed from *phoA* | NEB paper: a 723 bp in-frame deletion inside the gene | Its exact position; a "deletion" kind in the table |
-| ΔlacZ58(M15) | NEB 5-alpha and DH10B: 93 bp removed near codon 11 | NEB paper places it on the Φ80 prophage | A source for its exact position; a "deletion" kind |
+| hsdR17 | NEB 5-alpha: *hsdR* stops at codon 363 | NEB paper lists hsdR17. KRX paper reports normal *hsdR* in KRX and DH1. Achatz & Skerra 2024 tie the name to a stop at codon 363, in XL1-Blue | A person to check the row in `candidates.csv` |
+| phoA8 | NEB 5-alpha: 723 bp removed from *phoA* | NEB paper: a 723 bp in-frame deletion inside the gene | Its exact position |
+| ΔlacZ58(M15) | NEB 5-alpha and DH10B: 93 bp removed near codon 11 | NEB paper places it on the Φ80 prophage. Achatz & Skerra 2024: codon 11 joined to codon 43 | A person to check the row in `candidates.csv`, and that all its spellings mean the same change |
 | fhuA2 | NEB 5-alpha: 1,338 bp added near codon 432 | NEB paper says IS2. The DNA matches no MG1655 mobile element, IS2 included | Someone to resolve the conflict |
 | rfbD1 (was rfbC1) | NEB 5-alpha: 1 bp removed from *rfbD* | NEB paper: a frameshift in *rfbD* | The exact base |
 | luxS11 | NEB 5-alpha: 1 bp removed from *luxS* | NEB paper lists it as defective | The exact base |
@@ -35,9 +35,10 @@ not that the old name means that change.
 
 The paper may be comparing with a different version of the reference. Nobody has checked yet.
 
-**Sources**, all open access under CC BY, read through Europe PMC's public API:
+**Sources** (full credits in [SOURCES.md](SOURCES.md)), all open access under CC BY, read through Europe PMC's public API:
 
 - NEB 5-alpha: Anton & Raleigh 2016, [PMC5105096](https://europepmc.org/article/PMC/PMC5105096)
+- JM83, JM109 and XL1-Blue: Achatz & Skerra 2024, [PMC11148124](https://europepmc.org/article/PMC/PMC11148124)
 - KRX: Schwarzhans et al. 2017, [PMC5624749](https://europepmc.org/article/PMC/PMC5624749)
 - BW25113: Grenier et al. 2014, [PMC4200154](https://europepmc.org/article/PMC/PMC4200154), not
   used yet. Lists hsdR514, rph-1 and three deletions.

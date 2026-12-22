@@ -1,10 +1,10 @@
 """Cut what we need out of the full MG1655 file, small enough for Git and a browser.
 
 Makes two files in reference/:
-  MG1655_genes.gb           the genes in alleles.csv, and IS2
+  MG1655_genes.gb           what alleles.csv needs: genes, IS2, and the edges of big deletions
   MG1655_all_genes.tsv.gz   every protein-coding gene, for the survey
 
-Run this again after adding an allele in a new gene. It needs the full file, from
+Run this again after adding a row to alleles.csv. It needs the full file, from
 scripts/fetch_genomes.py.
 """
 
@@ -17,9 +17,11 @@ from genotype_check.alleles import load_alleles
 from genotype_check.evidence import WORD
 from genotype_check.sequences import (
     Feature,
+    Flanks,
     element_family,
     note,
     read_features,
+    read_flanks,
     read_reference,
     reverse_complement,
 )
@@ -30,7 +32,9 @@ OUT = ROOT / "reference" / "MG1655_genes.gb"
 ALL = ROOT / "reference" / "MG1655_all_genes.tsv.gz"
 
 
-def small_reference(genes: dict[str, str], elements: dict[str, list[str]]) -> str:
+def small_reference(
+    genes: dict[str, str], elements: dict[str, list[str]], flanks: dict[str, Flanks]
+) -> str:
     """Write the chosen pieces end to end, in GenBank layout, and return the text."""
     features: list[str] = []
     dna = ""
@@ -39,6 +43,10 @@ def small_reference(genes: dict[str, str], elements: dict[str, list[str]]) -> st
         ("mobile_element", f'/mobile_element_type="insertion sequence:{n}"', s)
         for n, copies in elements.items()
         for s in copies
+    ]
+    pieces += [
+        ("misc_feature", f'/label="{n}"\n{" " * 21}/note="{f.apart}"', f.dna)
+        for n, f in flanks.items()
     ]
     for kind, label, seq in pieces:
         features += [f"     {kind:<16}{len(dna) + 1}..{len(dna) + len(seq)}", " " * 21 + label]
@@ -95,13 +103,19 @@ def all_genes(features: list[Feature], genome: str) -> bytes:
 
 def main() -> None:
     """Pick out what alleles.csv needs and save it."""
-    genes, elements = read_reference(ROOT / "data" / "MG1655.gb")
+    full = ROOT / "data" / "MG1655.gb"
+    genes, elements = read_reference(full)
     alleles = load_alleles(ROOT / "alleles.csv")
     OUT.write_text(
         encoding="utf-8",
         data=small_reference(
-            {a.gene: genes[a.gene] for a in alleles},
+            {a.gene: genes[a.gene] for a in alleles if a.kind != "region deletion"},
             {a.element: elements[a.element] for a in alleles if a.element},
+            {
+                a.name: read_flanks(full, a.name, a.gene, a.end_gene)
+                for a in alleles
+                if a.kind == "region deletion"
+            },
         ),
     )
     features = read_features(ROOT / "data" / "MG1655.gb")

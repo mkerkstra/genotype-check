@@ -48,6 +48,7 @@ def genbank() -> str:
     """Write the unchanged genome the way NCBI does."""
     dna = genome()
     lines = ["LOCUS       TEST", "FEATURES             Location/Qualifiers"]
+    lines.append(f"     source          1..{len(dna)}")
     for name, seq in GENES.items():
         at = dna.index(reverse_complement(seq) if name == "recA" else seq)
         where = f"{at + 1}..{at + len(seq)}"

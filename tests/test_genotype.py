@@ -12,7 +12,7 @@ from genotype_check.report import Result, parse_label
 from genotype_check.sequences import read_fasta, reverse_complement, translate
 from tests.fake_genome import GENES, IS2, genbank, genome, insert, random_dna, swap
 
-TABLE = ROOT / "alleles.csv"
+TABLE = ROOT / "tests" / "table.csv"  # a fixed copy, so approving a row breaks no test
 SMALL_REFERENCE = ROOT / "reference" / "MG1655_genes.gb"
 type Check = Callable[..., Result]
 

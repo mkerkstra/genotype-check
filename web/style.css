@@ -92,6 +92,6 @@ a{color:inherit;text-underline-offset:3px}
 .find input:focus{outline:3px solid #ff7eb0;outline-offset:2px}
 .steps{list-style:none;padding:18px 0;margin:0;color:var(--mut)}
 .steps li{padding:4px 0}.steps .now{color:var(--ink);font-weight:600}
-.about{border:0;border-top:1px solid var(--line);margin:20px 0 60px}
+.about{border-top:1px solid var(--line);margin-top:20px}.credits{margin-bottom:60px}
 @media(max-width:600px){dl>div{grid-template-columns:minmax(0,1fr);padding:7px 0}.tabs{gap:20px}.folded header{padding-top:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

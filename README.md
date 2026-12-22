@@ -74,14 +74,16 @@ Never commit unpublished sequences or anything else private, because anyone can 
 
 ## Limits
 
-- Five named alleles so far. For other label names, it shows any change in the gene they refer to.
+- Five named alleles so far, and three waiting in `candidates.csv` for a person to check. For
+  other label names, it shows any change in the gene they refer to.
 - Harmless K-12 lab strains only. Other strains get a warning or no survey.
 - 54 repeated genes can't be told apart, and genes for RNA and pseudogenes aren't surveyed.
-- `hsdR17` is always CAN'T TELL: no source we found gives its exact change. NEB 5-alpha has an
-  early stop in *hsdR* (W363*), a good lead, but no source ties it to that name yet.
+- `hsdR17` is always CAN'T TELL for now. We found a paper that gives its exact change, an early
+  stop in *hsdR* (W363*), but a person needs to check it first.
 - Needs an assembled genome, not raw reads. Short-read assemblies often break at
   insertions, so `relA1` may come back as CAN'T TELL.
 - Not checked: plasmids, F factor, phages, and DNA between genes.
 
-Allele facts are written in our own words, with a link to each source. ECGRC's site
+Every paper, genome and tool we use is credited in [docs/SOURCES.md](docs/SOURCES.md) and on the
+web page. Allele facts are written in our own words, with a link to each source. ECGRC's site
 shows no reuse terms, so ask them before copying records in bulk.

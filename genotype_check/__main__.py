@@ -7,7 +7,7 @@ from pathlib import Path
 from .alleles import check_table, load_alleles
 from .evidence import check_allele, find_genes, protein_changes
 from .report import Result, add_survey, build_result, write_report
-from .sequences import read_fasta, read_reference
+from .sequences import read_fasta, read_flanks, read_reference
 from .survey import load_genes, survey
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -28,10 +28,14 @@ def analyse(
     all_genes, elements = read_reference(reference)
     alleles = load_alleles(table)
     check_table(alleles, all_genes, elements)
-    genes = {a.gene: all_genes[a.gene] for a in alleles}
+    regions = [a for a in alleles if a.kind == "region deletion"]
+    flanks = {a.name: read_flanks(reference, a.name, a.gene, a.end_gene) for a in regions}
+    genes = {a.gene: all_genes[a.gene] for a in alleles if a not in regions}
     contigs = read_fasta(genome)
-    strands, matches = find_genes(contigs, genes)
-    evidence = {a.name: check_allele(a, strands, matches, elements) for a in alleles}
+    # Flanks are looked for like a gene, under the allele's name.
+    wanted = genes | {name: f.dna for name, f in flanks.items()}
+    strands, matches = find_genes(contigs, wanted)
+    evidence = {a.name: check_allele(a, strands, matches, elements, flanks, genes) for a in alleles}
     changes = {g: protein_changes(dna, strands, matches[g]) for g, dna in genes.items()}
     result = build_result(alleles, evidence, changes, label)
     return survey_genome(result, genome, all_genes_file) if all_genes_file else result

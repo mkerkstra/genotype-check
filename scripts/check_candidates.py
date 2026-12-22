@@ -11,8 +11,8 @@ Run: uv run python scripts/check_candidates.py
 import csv
 from pathlib import Path
 
-from genotype_check.alleles import Allele, check_table
-from genotype_check.sequences import read_reference
+from genotype_check.alleles import check_table, read_row
+from genotype_check.sequences import read_flanks, read_reference
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,7 +23,11 @@ def squash(text: str) -> str:
 
 
 def problems(
-    row: dict[str, str], papers: Path, genes: dict[str, str], elements: dict[str, list[str]]
+    row: dict[str, str],
+    papers: Path,
+    genes: dict[str, str],
+    elements: dict[str, list[str]],
+    reference: Path,
 ) -> list[str]:
     """List what is wrong with one proposed row. An empty list means it passes."""
     found = []
@@ -36,25 +40,10 @@ def problems(
     ):
         found.append("quote is too short or isn't in the paper")
     try:
-        check_table(
-            [
-                Allele(
-                    row["allele"],
-                    row["gene"],
-                    row["kind"],
-                    row["ref_aa"],
-                    int(row["codon"] or 0),
-                    row["alt_aa"],
-                    row["element"],
-                    row["effect"],
-                    row["source"],
-                    row["source_url"],
-                    "",
-                )
-            ],
-            genes,
-            elements,
-        )
+        allele = read_row(row)
+        check_table([allele], genes, elements)
+        if allele.kind == "region deletion":
+            read_flanks(reference, allele.name, allele.gene, allele.end_gene)
     except ValueError as e:
         found.append(str(e))
     return found
@@ -62,10 +51,11 @@ def problems(
 
 def main() -> None:
     """Check every row in candidates.csv and print the result."""
-    genes, elements = read_reference(ROOT / "data" / "MG1655.gb")
+    reference = ROOT / "data" / "MG1655.gb"
+    genes, elements = read_reference(reference)
     with (ROOT / "candidates.csv").open(newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
-            bad = problems(row, ROOT / "data" / "papers", genes, elements)
+            bad = problems(row, ROOT / "data" / "papers", genes, elements, reference)
             answer = f"REJECT: {'; '.join(bad)}" if bad else "ready for a person to review"
             print(f"{row['allele']}: {answer}")
 

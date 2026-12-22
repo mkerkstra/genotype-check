@@ -18,4 +18,6 @@
 | Show the label answer first, and every gene in a second tab | "Is this the right strain?" is the question on the bench; 200 changes would bury it | One long page, or a list with a separate detail screen |
 | Keep one whole genome in Git, for the web example | The real check on a real genome, and the tests can run it on GitHub | Five cut-out genes, which can't show the survey; or downloading it from NCBI on every build |
 | Skip what's already explained: jump past identical genes, and read every 10th word for the label check | Several times faster in plain Python, with the same answers on every genome we tried | NumPy or a compiled aligner: faster still, but a big download and harder to follow |
+| Measure big deletions from the DNA on both sides | Works even when a prophage brought some of the genes back, as in NEB 5-alpha | Asking whether each gene is missing |
+| Credit every source in one file, and on the page | Open licenses require it, and it lets people check us | Links in the table alone |
 | Read papers through Europe PMC, and only CC BY ones | It's built for programs, and the license allows reuse | Getting around a publisher's block |

@@ -56,6 +56,10 @@ For every match, subtract: position in genome − position in gene. That's the o
 - **Offset jumps by about 1,336 partway through:** that much extra DNA is in the gene.
   If it matches IS2, that's `relA1`. (IS2 is 1,331 letters, plus a few copied at the join.)
 - **Only a few words in a row match somewhere:** ignored. Short pieces turn up by chance.
+- **Offset drops by 93 partway through:** that much DNA is gone. If the protein across the join
+  is right too, that's the M15 deletion.
+- **Big deletions** use the same trick on the DNA either side of the missing genes. If those two
+  pieces are 97,240 bp closer together than in MG1655, that much is gone.
 - **No match on one side:** the assembly breaks there, so we can't tell.
 
 ## Check yourself
