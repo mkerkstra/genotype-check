@@ -66,7 +66,7 @@ edits, the rules need work.
 | Part | What it does | In this repo |
 |---|---|---|
 | Say what you're building, and for whom | Everything else is judged against it | "In short", at the top of the plan |
-| People first, agents second | You get something you'd want to read, with less back and forth | Short sections, three diagrams |
+| People first, agents second | You get something you'd want to read, with less back and forth | [A designed page](https://genotype-check.vercel.app/plan.html), built from the plain file agents read |
 | Keep it current | A stale plan is worse than none, because the agent believes it | An owner, a date and "read it again when" in the plan, "Keep the plan true" in `AGENTS.md`, and a test for broken links |
 | Specs in their own folder | The plan stays short, and a feature's details are easy to find | [001](specs/001-label-check.md) to [004](specs/004-raw-reads.md) |
 | What you want to weigh in on | It stops and asks at the right moments | "Ask me first" in `AGENTS.md` |

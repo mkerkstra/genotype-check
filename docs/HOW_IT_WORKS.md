@@ -47,6 +47,10 @@ table. An unclear read leaves the box empty: a misread label would give a wrong 
 `reference/MG1655_genes.gb` holds just the genes we check, cut from the full genome. After
 adding an allele in a new gene, run `uv run python scripts/build_reference.py`, or the tool will stop.
 
+`plan.html` is separate. `scripts/plan_page.py` turns `docs/PLAN.md` into that page each time the
+site is built, and counts the checked rows straight from the tables. It draws the diagrams itself.
+If the plan uses Markdown it doesn't know, the build stops and says which line.
+
 ## The one idea to understand: offsets
 
 Cut the reference gene into overlapping 21-letter words and look for each in the genome.

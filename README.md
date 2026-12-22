@@ -1,9 +1,61 @@
+<p align="center"><a href="https://genotype-check.vercel.app"><img src="docs/images/banner.svg" width="900" alt="Does your strain match its label? A tube labeled recA1 endA1 relA1 is checked against its genome. recA1 and endA1 are confirmed; relA1 is not there."></a></p>
+
 # Genotype check
 
-Check whether an *E. coli* K-12 lab strain really has the mutations on its label.
-Give it an assembled genome; it reports the genotype, the evidence, and what it can't tell.
+[![Checks](https://github.com/mkerkstra/genotype-check/actions/workflows/checks.yml/badge.svg)](https://github.com/mkerkstra/genotype-check/actions/workflows/checks.yml)
 
-**Status:** tested on three published genomes, compared gene by gene with MG1655.
+Check whether an *E. coli* K-12 lab strain really has the mutations on its label. Give it an assembled
+genome; it reports the genotype, the evidence, and what it can't tell.
+
+**[Try it in your browser](https://genotype-check.vercel.app)**. Your genome is never uploaded.
+
+| I want to | Go to |
+|---|---|
+| See where this is going | [The project plan](https://genotype-check.vercel.app/plan.html), or [the file it's built from](docs/PLAN.md) |
+| Copy this setup for my own AI-assisted project | [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md) |
+| Understand the code | [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md) |
+| Check or add an allele | [docs/BUILDING_THE_TABLE.md](docs/BUILDING_THE_TABLE.md) |
+
+## What you get
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/result-dark.jpg">
+  <img src="docs/images/result-light.jpg" alt="The result for NEB 5-alpha: relA1 is on the label, but not in this genome. recA1 and endA1 are confirmed.">
+</picture>
+
+This is the published genome of NEB 5-alpha, a common lab strain. Its supplier lists `relA1`, but the
+genome has a normal *relA*.
+
+- **Named alleles**, such as `recA1`, come from `alleles.csv`. Each has a source.
+- **Every other gene** is compared with MG1655 and described: deleted, cut short, interrupted by
+  IS5, one amino acid changed. These have no allele name, because DNA alone can't tell you one.
+  See [docs/LEADS.md](docs/LEADS.md) for names we may be able to add.
+
+## How it decides
+
+```mermaid
+flowchart TD
+    A["Find the gene in the genome"] --> B{"Can we read that spot clearly?"}
+    B -- No --> T["CAN'T TELL"]
+    B -- Yes --> C{"Is the exact change there?"}
+    C -- Yes --> D{"Is it on the label?"}
+    C -- No --> E{"Is it on the label?"}
+    D -- Yes --> OK["CONFIRMED"]
+    D -- No --> X["FOUND, NOT ON LABEL"]
+    E -- Yes --> N["CLAIMED, NOT FOUND"]
+    E -- No --> Z["Nothing to report"]
+    classDef good fill:#e7dcff,stroke:#5b2fb0,color:#24104f
+    classDef bad fill:#fdeaf2,stroke:#c2185b,color:#5a0d2c
+    classDef unsure fill:#f1f1f4,stroke:#77778a,color:#2b2b36
+    class OK good
+    class N,X bad
+    class T,Z unsure
+```
+
+CAN'T TELL does **not** mean "no mutation". It means the genome file has a gap or a break there, or
+that copies of the gene disagree.
+
+## Tested on three published genomes
 
 | Genome | Named alleles found | Label doesn't match |
 |---|---|---|
@@ -15,17 +67,7 @@ These describe the published genomes, not every tube. For NEB 5-alpha, the surve
 its [genome paper](https://europepmc.org/article/PMC/PMC5105096) on two deletions, two frameshifts
 and three amino acid changes. It disagrees on three genes, listed in [docs/LEADS.md](docs/LEADS.md).
 
-**Where this is going:** [docs/PLAN.md](docs/PLAN.md). **Using it as an example for your own AI-assisted
-project:** [docs/AGENT_SETUP.md](docs/AGENT_SETUP.md).
-
-## Two kinds of answer
-
-- **Named alleles**, such as `recA1`, come from `alleles.csv`. Each has a source.
-- **Every other gene** is compared with MG1655 and described: deleted, cut short, interrupted by
-  IS5, one amino acid changed. These have no allele name, because DNA alone can't tell you one.
-  See [docs/LEADS.md](docs/LEADS.md) for names we may be able to add.
-
-## Run
+## Run it on your computer
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then in this folder:
 
@@ -34,46 +76,6 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then in t
     uv run genotype-check my_strain.fasta --label "recA1 endA1 gyrA96(NalR)"
 
 `uv run python scripts/fetch_genomes.py` downloads three whole genomes to test with.
-
-## Change the code
-
-Read [docs/PYTHON_PRACTICES.md](docs/PYTHON_PRACTICES.md) first. The short version:
-
-    git switch -c my-change                       # work on a branch
-    uv run python scripts/check.py --fix          # style, types and tests in one go
-    # commit, push, open a pull request; GitHub runs the same checks
-
-## The web page
-
-The same Python runs inside the visitor's browser, so a genome is never uploaded.
-
-It shows the label answer first, then fills in every other gene. **Try NEB 5-alpha** checks that
-strain's whole published genome, [CP017100.1](https://www.ncbi.nlm.nih.gov/nuccore/CP017100.1),
-from `web/NEB5alpha.fasta.gz`. NCBI puts no limits on reusing GenBank records, but says that
-submitters may hold rights. If they object, remove that file and the button.
-
-    uv run python scripts/build_web.py               # collects everything into public/
-    uv run python -m http.server -d public 8000      # then open http://localhost:8000
-
-On a phone, **Take a photo of the label** reads the tube label into the label box, also without
-uploading anything. It suits printed labels. Handwriting usually has to be typed in, and anything
-it reads should be checked against the photo.
-
-**`main` is the live site.** Vercel publishes https://genotype-check.vercel.app each time `main`
-changes, and builds a preview for other branches. So use a pull request, and wait for the
-checks to pass before merging: publishing doesn't wait for them.
-
-Keep this repo public: on Vercel's free plan, a private one publishes only its owner's commits.
-Never commit unpublished sequences or anything else private, because anyone can read it.
-
-## Reading the verdicts
-
-| Verdict | Meaning |
-|---|---|
-| CONFIRMED | On the label, and in the genome |
-| CLAIMED, NOT FOUND | On the label, but the genome doesn't have that change |
-| FOUND, NOT ON LABEL | In the genome, missing from the label |
-| CAN'T TELL | Not enough evidence. This does **not** mean "no mutation" |
 
 ## Limits
 
@@ -90,6 +92,45 @@ Never commit unpublished sequences or anything else private, because anyone can 
 Every paper, genome and tool we use is credited in [docs/SOURCES.md](docs/SOURCES.md) and on the
 web page. Allele facts are written in our own words, with a link to each source. ECGRC's site
 shows no reuse terms, so ask them before copying records in bulk.
+
+## Working on it
+
+<details>
+<summary><b>Change the code</b></summary>
+
+Read [docs/PYTHON_PRACTICES.md](docs/PYTHON_PRACTICES.md) first. The short version:
+
+    git switch -c my-change                       # work on a branch
+    uv run python scripts/check.py --fix          # style, types and tests in one go
+    # commit, push, open a pull request; GitHub runs the same checks
+
+</details>
+
+<details>
+<summary><b>The web page, and how it's published</b></summary>
+
+The same Python runs inside the visitor's browser, so a genome is never uploaded.
+
+It shows the label answer first, then fills in every other gene. **Try NEB 5-alpha** checks that
+strain's whole published genome, [CP017100.1](https://www.ncbi.nlm.nih.gov/nuccore/CP017100.1),
+from `web/NEB5alpha.fasta.gz`. NCBI puts no limits on reusing GenBank records, but says that
+submitters may hold rights. If they object, remove that file and the button.
+
+    uv run python -m scripts.build_web               # collects everything into public/
+    uv run python -m http.server -d public 8000      # then open http://localhost:8000
+
+On a phone, **Take a photo of the label** reads the tube label into the label box, also without
+uploading anything. It suits printed labels. Handwriting usually has to be typed in, and anything
+it reads should be checked against the photo.
+
+**`main` is the live site.** Vercel publishes https://genotype-check.vercel.app each time `main`
+changes, and builds a preview for other branches. So use a pull request, and wait for the
+checks to pass before merging: publishing doesn't wait for them.
+
+Keep this repo public: on Vercel's free plan, a private one publishes only its owner's commits.
+Never commit unpublished sequences or anything else private, because anyone can read it.
+
+</details>
 
 ## License
 
