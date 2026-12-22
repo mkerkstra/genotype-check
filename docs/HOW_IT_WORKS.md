@@ -2,7 +2,7 @@
 
     genome.fasta ──> sequences.py ──> evidence.py ──> report.py ──> text report
                                           ^                ^
-                 MG1655_genes.gb ───┤                └── the label on the tube
+                 MG1655_genes.gb ─────────┤                └── the label on the tube
                        alleles.csv ───────┘ (alleles.py checks it first)
 
 | File | Job |
