@@ -62,6 +62,7 @@ class Survey(TypedDict):
     silent: int  # DNA differs but the protein is the same
     skipped: int  # repeated genes we can't tell apart
     changes: list[Change]
+    unchanged: dict[str, str]  # every other gene: "identical", "silent" or "skipped"
 
 
 @dataclass(frozen=True)
@@ -280,6 +281,7 @@ def survey(genes: list[Gene], elements: dict[str, list[str]], contigs: dict[str,
         silent=0,
         skipped=len(repeats),
         changes=[],
+        unchanged=dict.fromkeys(sorted(repeats), "skipped"),
     )
     if sum(g.name in copies for g in usable) < WHOLE_GENOME * len(usable):
         result["problem"] = (
@@ -305,8 +307,10 @@ def survey(genes: list[Gene], elements: dict[str, list[str]], contigs: dict[str,
         kinds = {kind for kind, _ in found}
         if "same" in kinds:  # a good copy is there; extra scraps don't matter
             result["identical"] += 1
+            result["unchanged"][gene.name] = "identical"
         elif "silent" in kinds:
             result["silent"] += 1
+            result["unchanged"][gene.name] = "silent"
         else:
             kind, what = found[0] if len(found) == 1 else _several(found)
             result["changes"].append(

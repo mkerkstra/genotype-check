@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Strain label check</title>
-<meta name="description" content="Check whether an E. coli K-12 lab strain has the mutations on its label, from its assembled genome.">
+<meta name="description" content="Check whether an E. coli K-12 lab strain has the mutations on its label, from its assembled genome, and see which other genes changed.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='9' width='26' height='14' rx='7' fill='%234b2391'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -12,7 +12,11 @@
 <header>
   <div class="wrap">
     <h1>Does your strain match its label?</h1>
-    <p>Give it an assembled <i>E. coli</i> K-12 genome. It looks for five classic lab mutations and shows its evidence.</p>
+    <p class="lead">Give it an assembled <i>E. coli</i> K-12 genome. It looks for five classic lab mutations, then compares the other genes with MG1655, the reference strain.</p>
+    <div id="bar" class="bar" hidden>
+      <div><strong id="barFile"></strong><span id="barLabel"></span></div>
+      <button id="change" type="button" class="plain">Change</button>
+    </div>
     <form id="form">
       <label class="tube"><span>What the tube says <em>(optional)</em></span>
         <textarea id="label" rows="1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="recA1 endA1 gyrA96 relA1"></textarea>
@@ -34,38 +38,66 @@
         <strong id="fileName">Choose a genome, or drop it here</strong>
         <span>Assembled FASTA, .gz is fine. Raw reads won't work.</span>
       </label>
+      <p id="error" role="alert"></p>
       <div class="actions">
         <button id="go" type="submit" disabled>Check strain</button>
         <button id="example" type="button" class="plain">Try NEB 5-alpha</button>
         <span id="status" role="status"></span>
       </div>
+      <p class="fine">NEB 5-alpha is a common lab strain. The example downloads its <a href="https://www.ncbi.nlm.nih.gov/nuccore/CP017100.1" target="_blank" rel="noopener noreferrer">published genome</a> (1.4 MB).</p>
     </form>
-    <p class="private">Your genome and photo aren't uploaded. Everything runs in this browser tab.</p>
+    <p class="fine">Your genome and photo aren't uploaded. Everything runs in this browser tab.</p>
   </div>
 </header>
 
 <main class="wrap">
-  <section id="result" hidden tabindex="-1" aria-label="Result">
-    <h2>What the genome says</h2>
-    <p id="genotype" class="genotype"></p>
-    <p id="summary"></p>
-    <ul id="alleles"></ul>
-    <div id="skipped" hidden><h3>On the label, but not checked</h3><p></p></div>
-    <h3>Every protein change in these genes</h3>
-    <dl id="changes"></dl>
-    <p class="note" id="review"></p>
+  <section id="result" hidden aria-labelledby="headline">
+    <h2 id="headline" tabindex="-1"></h2>
+    <p id="counts"></p>
+    <div class="tabs" role="tablist" aria-label="Results">
+      <button type="button" role="tab" id="labelTab" aria-controls="labelPanel">Your label</button>
+      <button type="button" role="tab" id="genesTab" aria-controls="genesPanel">Every gene <span id="genesCount"></span></button>
+    </div>
+
+    <div id="labelPanel" role="tabpanel" aria-labelledby="labelTab" tabindex="0">
+      <div id="alleles"></div>
+      <details id="skipped" class="row">
+        <summary><h3></h3><span class="sub"></span></summary>
+        <div class="body">
+          <p class="note">We have no sourced definition for these. A change in the same gene doesn't prove it's the named mutation.</p>
+          <dl id="skippedList"></dl>
+        </div>
+      </details>
+      <p class="note" id="review"></p>
+    </div>
+
+    <div id="genesPanel" role="tabpanel" aria-labelledby="genesTab" tabindex="0" hidden>
+      <div id="genesMessage"></div>
+      <div id="genesFound" hidden>
+        <p id="warning" class="warning"></p>
+        <label class="find">Find a gene<input id="find" type="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="lacZ"></label>
+        <div id="matches" hidden>
+          <p id="matchNote" role="status"></p>
+          <div id="matchList"></div>
+        </div>
+        <div id="groups"></div>
+        <p class="note" id="totals"></p>
+      </div>
+    </div>
     <button id="copy" type="button" class="plain">Copy text report</button>
   </section>
 
-  <section class="about">
-    <h2>What it can and can't tell you</h2>
-    <dl>
-      <div><dt>It checks</dt><dd>recA1, endA1, gyrA96 and relA1, plus any other protein change in those genes and in hsdR.</dd></div>
+  <details class="row about">
+    <summary><h2>What it can and can't tell you</h2><span class="sub">What's checked, what isn't, and what "can't tell" means</span></summary>
+    <dl class="body">
+      <div><dt>By name</dt><dd>recA1, endA1, gyrA96 and relA1. Each has a source.</dd></div>
       <div><dt>It can't confirm hsdR17</dt><dd>No source we found says exactly which change that name means.</dd></div>
+      <div><dt>Every gene</dt><dd>4,235 genes are compared with MG1655. It describes each change, but doesn't name it, because DNA alone can't tell you a mutation's historical name.</dd></div>
       <div><dt>"Can't tell" isn't "absent"</dt><dd>It means the assembly has a gap or a break there. Insertions like relA1 often cause one.</dd></div>
-      <div><dt>It isn't a full genotype</dt><dd>Other alleles, plasmids, F factor and phages aren't checked.</dd></div>
+      <div><dt>"Probably broken" is a rule of thumb</dt><dd>Mostly, it means the protein is under 90% of its normal length. That isn't proof it stopped working.</dd></div>
+      <div><dt>Left out</dt><dd>Plasmids, F factor, phages, RNA genes, pseudogenes, DNA between genes, and 54 repeated genes that can't be told apart.</dd></div>
     </dl>
-  </section>
+  </details>
 </main>
 <script type="module" src="app.js"></script>
 <script type="module" src="photo.js"></script>

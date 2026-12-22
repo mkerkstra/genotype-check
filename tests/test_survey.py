@@ -128,7 +128,34 @@ def test_partial_or_foreign_genome_is_not_surveyed() -> None:
 def test_label_name_points_to_its_gene_without_naming_the_allele() -> None:
     change = Change(genes=["fhuA"], kind="broken", what="IS2 inserted", product="")
     seen = Survey(
-        problem="", warning="", surveyed=1, identical=0, silent=0, skipped=0, changes=[change]
+        problem="",
+        warning="",
+        surveyed=1,
+        identical=0,
+        silent=0,
+        skipped=0,
+        changes=[change],
+        unchanged={},
     )
     found = match_label_genes(["fhuA2", "thi-1", "phoA", "fhuAB"], seen)
     assert [(g["name"], g["gene"]) for g in found] == [("fhuA2", "fhuA")]
+
+
+def test_every_gene_is_accounted_for() -> None:
+    """Someone looking up a gene must get an answer, even if nothing happened to it."""
+    result = look(chromosome({20: codon(100, "TAA")}))
+    changed = {gene for c in result["changes"] for gene in c["genes"]}
+    assert changed == {NAMES[20]}
+    assert changed | result["unchanged"].keys() == set(NAMES)
+    assert set(result["unchanged"].values()) == {"identical"}
+
+
+def test_label_name_can_hold_more_than_one_gene() -> None:
+    changes = [
+        Change(genes=["argF", "betA"], kind="lost", what="deleted", product=""),
+        Change(genes=["lacZ"], kind="altered", what="93 bp removed", product=""),
+    ]
+    seen = look(chromosome())
+    seen["changes"] = changes
+    found = match_label_genes(["Δ(argF-lacZ)U169", "Φ80Δ(lacZ)M15"], seen)
+    assert [g["gene"] for g in found] == ["argF", "lacZ", "lacZ"]

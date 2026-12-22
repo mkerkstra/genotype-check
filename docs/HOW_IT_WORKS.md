@@ -34,6 +34,10 @@ MG1655. Otherwise it says "not found", because the assembly may just have a gap.
 (Python built to run in a browser) and calls the same `analyse` function as the command line.
 So a fix in `genotype_check/` fixes both. JavaScript never makes a biology decision.
 
+The page gets two answers. `analyse` checks the label, which is quick, so that shows first.
+`survey_genome` then compares every gene and adds to the same result. Each check has a number,
+so if you change the file or label halfway, the page ignores the old answer when it arrives.
+
 `web/photo.js` handles a photo of the label. Tesseract, a free text reader, turns it into words.
 Then `label_photo.py` fixes look-alikes such as `recAl` → `recA1`, but only for names in our
 table. An unclear read leaves the box empty: a misread label would give a wrong verdict.
