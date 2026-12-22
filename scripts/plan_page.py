@@ -74,7 +74,7 @@ def inline(text: str) -> str:
             to = GITHUB + (to.removeprefix("../") if to.startswith("../") else f"docs/{to}")
         return f'<a href="{to}">{m[1]}</a>'
 
-    text = re.sub(r"`([^`]+)`", keep, html.escape(text, quote=False))
+    text = re.sub(r"`([^`]+)`", keep, html.escape(text))
     text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"\*(.+?)\*", r"<em>\1</em>", text)

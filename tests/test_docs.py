@@ -24,6 +24,14 @@ def test_plan_lists_every_spec(spec: Path) -> None:
     assert f"specs/{spec.name}" in (ROOT / "docs" / "PLAN.md").read_text(encoding="utf-8")
 
 
+def test_the_page_may_load_only_the_pyodide_it_uses() -> None:
+    worker = (ROOT / "web" / "worker.js").read_text(encoding="utf-8")
+    settings = (ROOT / "vercel.json").read_text(encoding="utf-8")
+    used = re.search(r"pyodide/(v[\d.]+)/", worker)
+    assert used
+    assert set(re.findall(r"net/pyodide/([^/ ]*)", settings)) == {used[1]}
+
+
 def test_specs_name_real_tests() -> None:
     tests = "".join(f.read_text(encoding="utf-8") for f in (ROOT / "tests").glob("*.py"))
     named = {n for s in SPECS for n in re.findall(r"`(test_\w+)`", s.read_text(encoding="utf-8"))}

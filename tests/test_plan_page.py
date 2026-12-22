@@ -75,6 +75,7 @@ def test_diagram_is_read() -> None:
 
 def test_text_is_escaped_and_code_is_left_alone() -> None:
     assert inline("**a** <b> `*c*`") == "<strong>a</strong> &lt;b&gt; <code>*c*</code>"
+    assert '"onclick' not in inline('[a](https://x.org/"onclick="b)')
     assert slug("What's built?") == "whats-built"
 
 
