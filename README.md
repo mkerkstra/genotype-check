@@ -49,6 +49,9 @@ it reads should be checked against the photo.
 changes, and builds a private preview for other branches. So use a pull request, and wait for the
 checks to pass before merging: publishing doesn't wait for them.
 
+While this repo is private and on Vercel's free plan, only the project owner's commits are
+published. Anyone else's still run the checks, but the owner has to publish them.
+
 ## Reading the verdicts
 
 | Verdict | Meaning |
