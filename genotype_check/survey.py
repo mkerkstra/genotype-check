@@ -1,0 +1,324 @@
+"""Survey every gene, not just those in alleles.csv, and describe what changed.
+
+This finds changes but never names them. "recA is cut short" comes from the DNA;
+"recA1" is a historical name, and only alleles.csv can link a name to a change.
+
+How it works:
+  1. Take a 21-letter word every 25 letters of each gene, and find them all in the
+     assembly in one pass. That shows where each gene is.
+  2. Compare the gene there with the reference. Most are identical, so this is quick.
+  3. Look closely at the rest: read the protein the changed gene would now make.
+"""
+
+import csv
+import gzip
+from collections import Counter, defaultdict
+from dataclasses import dataclass
+from io import StringIO
+from itertools import groupby, pairwise
+from pathlib import Path
+from typing import TypedDict
+
+from .evidence import WORD, Place, Strands, similarity
+from .sequences import reverse_complement, translate
+
+STARTS = ("ATG", "GTG", "TTG")  # the usual start codons
+STEP = 25  # one word every 25 letters is plenty to locate a gene
+SAME_COPY = 12_000  # pieces of one gene can be this far apart if something jumped into it
+WHOLE_GENOME = 0.8  # below this share of genes found, it isn't a whole K-12 genome
+SCRAP = 0.2  # ignore a match holding less than this share of a gene's words
+LOOK = 20  # how many genes past a deletion to look for its edges
+MOSTLY_SAME = 0.6  # below this share of identical genes, it probably isn't K-12
+
+
+@dataclass(frozen=True)
+class Gene:
+    """One reference gene. Genes are kept in the order they sit on the chromosome."""
+
+    name: str
+    start: int
+    end: int
+    product: str
+    repeats: frozenset[int]  # words starting here also occur elsewhere in the genome
+    dna: str
+
+
+class Change(TypedDict):
+    """One line of the survey: a gene, or a run of neighbours lost together."""
+
+    genes: list[str]
+    kind: str  # "lost", "broken", "altered" or "unclear"
+    what: str
+    product: str
+
+
+class Survey(TypedDict):
+    """The survey of a whole genome."""
+
+    problem: str  # why there is no survey, or "" if there is one
+    warning: str
+    surveyed: int
+    identical: int
+    silent: int  # DNA differs but the protein is the same
+    skipped: int  # repeated genes we can't tell apart
+    changes: list[Change]
+
+
+@dataclass(frozen=True)
+class Copy:
+    """One place in the assembly where a gene was found."""
+
+    place: Place
+    offsets: tuple[int, ...]  # assembly position minus gene position, in gene order
+
+
+def load_genes(path: Path) -> tuple[list[Gene], dict[str, list[str]]]:
+    """Read the file made by scripts/build_reference.py: the genes, and the mobile elements."""
+    genes: list[Gene] = []
+    elements: dict[str, list[str]] = defaultdict(list)
+    text = gzip.decompress(path.read_bytes()).decode()
+    for row in csv.DictReader(StringIO(text), delimiter="\t"):
+        if row["kind"] == "gene":
+            repeats = frozenset(int(i) for i in row["repeats"].split())
+            start, end = int(row["start"]), int(row["end"])
+            genes.append(Gene(row["name"], start, end, row["product"], repeats, row["dna"]))
+        else:
+            elements[row["name"]].append(row["dna"])
+    return genes, dict(elements)
+
+
+def locate(genes: list[Gene], strands: Strands) -> tuple[dict[str, list[Copy]], set[str]]:
+    """Find every gene in one pass. Returns the copies of each gene, and the genes skipped.
+
+    Only words found once in the reference genome are used. A gene with none is a
+    repeat, like the ones inside mobile elements, and can't be told apart.
+    """
+    words = {g.dna[i : i + WORD]: (g.name, i) for g in genes for i in word_spots(g.dna, g.repeats)}
+    total = Counter(name for name, _ in words.values())
+    hits: dict[tuple[str, Place], list[tuple[int, int]]] = defaultdict(list)
+    for place, dna in strands.items():
+        for pos in range(len(dna) - WORD + 1):
+            if found := words.get(dna[pos : pos + WORD]):
+                name, i = found
+                hits[name, place].append((pos, i))
+    copies: dict[str, list[Copy]] = defaultdict(list)
+    for (name, place), pairs in hits.items():
+        for group in _split_copies(pairs):
+            if len(group) >= SCRAP * total[name]:
+                offsets = tuple(dict.fromkeys(pos - i for pos, i in group))
+                copies[name].append(Copy(place, offsets))
+    return copies, {g.name for g in genes} - total.keys()
+
+
+def word_spots(dna: str, repeats: frozenset[int] = frozenset()) -> list[int]:
+    """Where to take words from a gene: every STEP letters and the very end, minus repeats."""
+    last = len(dna) - WORD
+    return [i for i in [*range(0, last, STEP), last] if i >= 0 and i not in repeats]
+
+
+def _split_copies(pairs: list[tuple[int, int]]) -> list[list[tuple[int, int]]]:
+    """Group matches into copies. Going back to an earlier part of the gene starts a new copy."""
+    groups: list[list[tuple[int, int]]] = []
+    for pos, i in sorted(pairs):
+        last = groups[-1][-1] if groups else None
+        if last and i > last[1] and pos - last[0] < SAME_COPY:
+            groups[-1].append((pos, i))
+        else:
+            groups.append([(pos, i)])
+    return groups
+
+
+def _read_protein(dna: str, start: int, limit: int) -> str:
+    """Translate from a start position up to and including the first stop codon."""
+    protein = translate(dna[start : start + limit * 3])
+    stop = protein.find("*")
+    return protein[: stop + 1] if stop >= 0 else protein
+
+
+def _join_spot(gene: str, dna: str, before: int, after: int) -> int:
+    """Find where in the gene the first offset stops fitting and the second takes over.
+
+    Tries every spot and keeps the one that leaves the fewest letters unexplained.
+    """
+
+    def wrong(offset: int) -> list[bool]:
+        padded = dna[max(offset, 0) : offset + len(gene)].ljust(len(gene))
+        return [a != b for a, b in zip(gene, padded, strict=False)]
+
+    left, right = wrong(before), wrong(after)
+    cost = best = sum(right)  # joining at the very start: everything uses the second offset
+    spot = 0
+    for i in range(len(gene)):
+        cost += left[i] - right[i]
+        if cost < best:
+            best, spot = cost, i + 1
+    return spot
+
+
+def _describe_shift(
+    gene: str, dna: str, before: int, after: int, elements: dict[str, list[str]]
+) -> str:
+    """Describe DNA added or removed partway through a gene."""
+    size, spot = after - before, _join_spot(gene, dna, before, after)
+    codon = spot // 3 + 1
+    if size < 0:
+        return f"{-size:,} bp removed near codon {codon}"
+    piece = dna[spot + before : spot + after]
+    if size > 500:
+        name, score = max(
+            ((n, similarity(piece, copies)) for n, copies in elements.items()),
+            key=lambda pair: pair[1],
+            default=("", 0.0),
+        )
+        if score > 0.8:
+            return f"{name} inserted near codon {codon} ({size:,} bp)"
+        return f"{size:,} bp of DNA not found in MG1655's mobile elements added near codon {codon}"
+    return f"{size:,} bp added near codon {codon}"
+
+
+def describe_copy(
+    gene: Gene, copy: Copy, strands: Strands, elements: dict[str, list[str]]
+) -> tuple[str, str]:
+    """Compare one copy with the reference. Returns (kind, description).
+
+    kind is "same", "silent", "altered", "broken" or "unclear".
+    """
+    dna, ref = strands[copy.place], gene.dna
+    first, last = copy.offsets[0], copy.offsets[-1]
+    if len(copy.offsets) == 1 and dna[max(first, 0) : first + len(ref)] == ref:
+        return "same", ""
+    if first < 0 or last + len(ref) > len(dna):
+        return "unclear", "runs off the end of a contig"
+    here = dna[first : last + len(ref)]
+    if "N" in here:
+        return "unclear", "has unreadable bases"
+
+    shifts = [_describe_shift(ref, dna, a, b, elements) for a, b in pairwise(copy.offsets)]
+    if _differences(ref[:WORD], here[:WORD]) > 5:
+        return "broken", "; ".join(["the start of the gene is missing or replaced", *shifts])
+    if ref[:3] in STARTS and here[:3] not in STARTS:
+        return "broken", "; ".join([f"start codon lost ({ref[:3]} to {here[:3]})", *shifts])
+    if _differences(ref[-WORD:], here[-WORD:]) > 5:
+        shifts.append("the end of the gene is missing or replaced")
+
+    # Every start codon is read as M, whichever of the three it is.
+    old = "M" + translate(ref)[1:]
+    # Room to read past the old end, in case the stop codon was lost.
+    new = "M" + _read_protein(dna, first, len(old) + 400)[1:]
+    if "*" in old[:-1]:  # genes that read through a stop, such as fdnG
+        new = "M" + translate(dna[first : first + len(ref)])[1:]
+    if new == old:
+        return "silent", ""
+    size, full = len(new.rstrip("*")), len(old.rstrip("*"))
+    if len(new) == len(old):
+        swaps = [f"{a}{n}{b}" for n, (a, b) in enumerate(zip(old, new, strict=True), 1) if a != b]
+        if len(swaps) <= 10:
+            return "altered", ", ".join(swaps)
+        return "altered", "; ".join([*shifts, f"{len(swaps)} amino acids differ"])
+    if not shifts and size < full and old.startswith(new[:-1]):
+        shifts = [f"stop codon at {old[size]}{size + 1}"]
+    if size < full * 0.9 and new[-10:] == old[-10:]:  # a piece is missing, but the end is intact
+        made = f"protein is {size:,} amino acids, normally {full:,}"
+        return "broken", "; ".join([*shifts, made])
+    if size < full * 0.9 or not new.endswith("*"):
+        made = f"protein ends after {size:,} of {full:,} amino acids"
+        return "broken", "; ".join([*shifts, made])
+    return "altered", "; ".join([*shifts, f"protein is {size:,} amino acids, normally {full:,}"])
+
+
+def _differences(a: str, b: str) -> int:
+    """Count the positions where two pieces of DNA differ."""
+    return sum(x != y for x, y in zip(a, b, strict=False)) + abs(len(a) - len(b))
+
+
+def _gap(left: Copy, right: Copy, left_gene: Gene, right_gene: Gene, length: int) -> int | None:
+    """Return the distance between two found genes in the assembly, or None if on other contigs."""
+    if left.place[0] != right.place[0]:
+        return None
+
+    def span(copy: Copy, gene: Gene) -> tuple[int, int]:
+        a, b = copy.offsets[0], copy.offsets[-1] + len(gene.dna)
+        return (a, b) if copy.place[1] == "+" else (length - b, length - a)
+
+    (a1, a2), (b1, b2) = span(left, left_gene), span(right, right_gene)
+    straight = max(a1, b1) - min(a2, b2)
+    around = length - (max(a2, b2) - min(a1, b1))  # the chromosome is a circle
+    return min(straight, around)
+
+
+def _describe_lost(
+    run: list[int], genes: list[Gene], copies: dict[str, list[Copy]], strands: Strands
+) -> str:
+    """Say whether a run of missing genes is really deleted, or just not in the assembly."""
+    # The nearest neighbours may be damaged or moved too, so look a few genes further out.
+    outward = sorted(((n, m) for n in range(1, LOOK) for m in range(1, LOOK)), key=sum)
+    for back, ahead in outward:
+        left, right = genes[run[0] - back], genes[(run[-1] + ahead) % len(genes)]
+        a, b = copies.get(left.name, []), copies.get(right.name, [])
+        if len(a) != 1 or len(b) != 1:
+            continue
+        gap = _gap(a[0], b[0], left, right, len(strands[a[0].place]))
+        normal = right.start - left.end
+        if gap is not None and gap < normal:
+            size = f"about {(normal - gap) / 1000:,.1f} kb shorter"
+            return f"deleted: the stretch from {left.name} to {right.name} is {size}"
+    return "not found: deleted, or missing from the assembly"
+
+
+def survey(genes: list[Gene], elements: dict[str, list[str]], contigs: dict[str, str]) -> Survey:
+    """Compare every gene with the reference, and list what changed."""
+    strands: Strands = {}
+    for name, dna in contigs.items():
+        strands[name, "+"], strands[name, "-"] = dna, reverse_complement(dna)
+    copies, repeats = locate(genes, strands)
+    usable = [g for g in genes if g.name not in repeats]
+    result = Survey(
+        problem="",
+        warning="",
+        surveyed=len(usable),
+        identical=0,
+        silent=0,
+        skipped=len(repeats),
+        changes=[],
+    )
+    if sum(g.name in copies for g in usable) < WHOLE_GENOME * len(usable):
+        result["problem"] = (
+            "This isn't a whole E. coli K-12 genome, so other genes weren't checked."
+        )
+        return result
+
+    lost = [n for n, g in enumerate(usable) if g.name not in copies]
+    for _, group in groupby(enumerate(lost), key=lambda pair: pair[1] - pair[0]):
+        run = [n for _, n in group]
+        result["changes"].append(
+            Change(
+                genes=[usable[n].name for n in run],
+                kind="lost",
+                what=_describe_lost(run, usable, copies, strands),
+                product=usable[run[0]].product if len(run) == 1 else "",
+            )
+        )
+    for gene in usable:
+        found = [describe_copy(gene, c, strands, elements) for c in copies.get(gene.name, [])]
+        if not found:
+            continue
+        kinds = {kind for kind, _ in found}
+        if "same" in kinds:  # a good copy is there; extra scraps don't matter
+            result["identical"] += 1
+        elif "silent" in kinds:
+            result["silent"] += 1
+        else:
+            kind, what = found[0] if len(found) == 1 else _several(found)
+            result["changes"].append(
+                Change(genes=[gene.name], kind=kind, what=what, product=gene.product)
+            )
+    if result["identical"] < MOSTLY_SAME * len(usable):
+        result["warning"] = "Many genes differ from K-12 MG1655. Is this strain really K-12?"
+    return result
+
+
+def _several(found: list[tuple[str, str]]) -> tuple[str, str]:
+    """Describe a gene found in more than one place, none of them a good copy."""
+    if all(kind == "broken" for kind, _ in found):
+        return "broken", f"split into {len(found)} separate pieces"
+    return "unclear", f"found in {len(found)} places: " + " / ".join(what for _, what in found)

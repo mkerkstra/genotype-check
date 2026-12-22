@@ -8,25 +8,44 @@ from .alleles import check_table, load_alleles
 from .evidence import check_allele, find_genes, protein_changes
 from .report import Result, build_result, write_report
 from .sequences import read_fasta, read_reference
+from .survey import load_genes, survey
 
 ROOT = Path(__file__).resolve().parent.parent
+ALL_GENES = ROOT / "reference" / "MG1655_all_genes.tsv.gz"
 
 
-def analyse(genome: Path, reference: Path, table: Path, label: str | None = None) -> Result:
-    """Do the whole job: read files, check the table, gather evidence. Returns plain data."""
+def analyse(
+    genome: Path,
+    reference: Path,
+    table: Path,
+    label: str | None = None,
+    all_genes_file: Path | None = None,
+) -> Result:
+    """Do the whole job: read files, check the table, gather evidence. Returns plain data.
+
+    Give all_genes_file to survey every other gene too.
+    """
     all_genes, elements = read_reference(reference)
     alleles = load_alleles(table)
     check_table(alleles, all_genes, elements)
     genes = {a.gene: all_genes[a.gene] for a in alleles}
-    strands, matches = find_genes(read_fasta(genome), genes)
+    contigs = read_fasta(genome)
+    strands, matches = find_genes(contigs, genes)
     evidence = {a.name: check_allele(a, strands, matches, elements) for a in alleles}
     changes = {g: protein_changes(dna, strands, matches[g]) for g, dna in genes.items()}
-    return build_result(alleles, evidence, changes, label)
+    others = survey(*load_genes(all_genes_file), contigs) if all_genes_file else None
+    return build_result(alleles, evidence, changes, label, others)
 
 
-def run(genome: Path, reference: Path, table: Path, label: str | None = None) -> str:
+def run(
+    genome: Path,
+    reference: Path,
+    table: Path,
+    label: str | None = None,
+    all_genes_file: Path | None = None,
+) -> str:
     """Analyse a genome and return the text report."""
-    return write_report(analyse(genome, reference, table, label))
+    return write_report(analyse(genome, reference, table, label, all_genes_file))
 
 
 def main() -> None:
@@ -44,9 +63,10 @@ def main() -> None:
         help="annotated reference, GenBank format",
     )
     p.add_argument("--alleles", type=Path, default=ROOT / "alleles.csv", help="allele table")
+    p.add_argument("--quick", action="store_true", help="only check the alleles in the table")
     a = p.parse_args()
     try:
-        print(run(a.genome, a.reference, a.alleles, a.label))
+        print(run(a.genome, a.reference, a.alleles, a.label, None if a.quick else ALL_GENES))
     except (ValueError, OSError) as problem:
         sys.exit(f"Problem: {problem}")
 

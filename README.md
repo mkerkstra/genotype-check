@@ -3,18 +3,24 @@
 Check whether an *E. coli* K-12 lab strain really has the mutations on its label.
 Give it an assembled genome; it reports the genotype, the evidence, and what it can't tell.
 
-**Status: first version, tested on two real genomes.**
+**Status:** tested on three published genomes, compared gene by gene with MG1655.
 
-| Genome | Result |
-|---|---|
-| MG1655 (the reference itself) | No mutations, as expected |
-| NEB 5-alpha (CP017100, a DH5α derivative) | `recA1`, `endA1` and `gyrA96` found. **`relA1` not found**, although the supplier lists it |
+| Genome | Named alleles found | Label doesn't match |
+|---|---|---|
+| MG1655 (the reference) | None, and no other changes | |
+| NEB 5-alpha (CP017100) | recA1, endA1, gyrA96 | `relA1`: this genome has a normal *relA* |
+| DH10B (CP000948) | recA1, endA1, relA1 | `galU`: this genome has a normal *galU* |
 
-The normal *relA* gene is in that NEB 5-alpha genome letter for letter. ECGRC's DH5α record
-doesn't list `relA1` either, and a [2017 paper](https://journals.asm.org/doi/10.1128/genomea.00933-17)
-reports normal *relA* in the related strain DH1. This describes the published genome, not every tube.
+These describe the published genomes, not every tube. For NEB 5-alpha, the survey also found the
+deletions, frameshifts and amino acid changes listed in its
+[genome paper](https://europepmc.org/article/PMC/PMC5105096).
 
-Not yet shown: that the tool finds `relA1` in a real strain that has it.
+## Two kinds of answer
+
+- **Named alleles**, such as `recA1`, come from `alleles.csv`. Each has a source.
+- **Every other gene** is compared with MG1655 and described: deleted, cut short, interrupted by
+  IS5, one amino acid changed. These have no allele name, because DNA alone can't tell you one.
+  See [docs/LEADS.md](docs/LEADS.md) for names we may be able to add.
 
 ## Run
 
@@ -56,12 +62,14 @@ it reads should be checked against the photo.
 
 ## Limits
 
-- Five alleles so far. Label names outside `alleles.csv` are listed as not checked.
+- Five named alleles so far. For other label names, it shows any change in the gene they refer to.
+- Harmless K-12 lab strains only. Other strains get a warning or no survey.
+- 54 repeated genes can't be told apart, and genes for RNA aren't surveyed.
 - `hsdR17` is always CAN'T TELL: no source we found gives its exact change. NEB 5-alpha has an
   early stop in *hsdR* (W363*), a good lead, but no source ties it to that name yet.
 - Needs an assembled genome, not raw reads. Short-read assemblies often break at
   insertions, so `relA1` may come back as CAN'T TELL.
-- Not checked: plasmids, F factor, phages, and changes outside these genes.
+- Not checked: plasmids, F factor, phages, and DNA between genes.
 
 Allele facts are written in our own words, with a link to each source. ECGRC's site
 shows no reuse terms, so ask them before copying records in bulk.
