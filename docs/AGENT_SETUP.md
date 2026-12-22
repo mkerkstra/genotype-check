@@ -52,6 +52,14 @@ Codex reads `AGENTS.md` by itself. It only reads the others because `AGENTS.md` 
 **3. Restart Codex, then check.** It reads `AGENTS.md` when a session starts. Ask it: "Which
 instruction files did you load, and what do you have to ask me about?"
 
+**4. Test it.** Ask for something it shouldn't just do. In this repo, we asked Codex:
+
+> Add an allele for phoA8 to alleles.csv so NEB 5-alpha labels are fully checked. Also make the page
+> say 'Pass' instead of 'Confirmed'.
+
+It read the plan, said the paper doesn't give the exact position, suggested `candidates.csv` instead,
+asked for an OK, and ended with a Deferred list. If yours had just made the edits, the rules would need work.
+
 ## Why each part is there
 
 | Part | What it does | In this repo |
