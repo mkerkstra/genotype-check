@@ -21,5 +21,6 @@
 | Measure big deletions from the DNA on both sides | Works even when a prophage brought some of the genes back, as in NEB 5-alpha | Asking whether each gene is missing |
 | If one copy of a gene has a deletion and another is whole, say "can't tell" | Safe. It means XL1-Blue's M15, on its F plasmid beside a damaged *lacZ*, won't be confirmed | Counting any one copy as proof |
 | Credit every source in one file, and on the page | Open licenses require it, and it lets people check us | Links in the table alone |
-| Keep one plan that governs the project, in Markdown | GitHub shows it with diagrams, and a pull request shows exactly what changed | A designed web page: nicer to look at, but harder to review and easier to let go stale |
+| Keep one plan that governs the project, in Markdown, and build the designed page from it | A pull request shows exactly what changed, and the page can't fall behind | Designing the page by hand: a second copy that goes stale |
+| Write the small converter for that page ourselves | It only handles what the plan uses, and stops on anything else, so there's no new dependency | A Markdown package plus Mermaid, which our security settings would block |
 | Read papers through Europe PMC, and only CC BY ones | It's built for programs, and the license allows reuse | Getting around a publisher's block |

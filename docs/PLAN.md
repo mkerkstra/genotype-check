@@ -2,9 +2,6 @@
 
 **This document governs the project.** If it disagrees with anything else, fix one of them.
 
-> **The stages below are a draft.** An AI wrote them from the code and docs, after the first version was
-> built. They aren't settled until the owner answers question 1.
-
 | Owner | Last checked against the code | Read it again when |
 |---|---|---|
 | The biologist who maintains this. *Name to be added* | 2026-12-22 | A stage ends, an allele row is approved, or the lab answers an open question |
@@ -20,6 +17,9 @@ What's missing is people: no one has checked the allele table against the origin
 **Next step:** a biologist checks the five live rows and the three proposed ones.
 
 ## Stages (draft)
+
+> **These stages are a draft.** An AI wrote them from the code and docs, after the first version was
+> built. They aren't settled until the owner answers question 1.
 
 ```mermaid
 flowchart LR
@@ -58,6 +58,7 @@ Don't start a stage 3 feature while stage 2 is open, unless a person decides to.
 | Named deletions | Built. Waiting for a person to approve the rows that use it | [003](specs/003-deletions.md) |
 | Read a label from a photo | Live | None yet, see [Deferred](#deferred) |
 | Start from raw reads | Draft. Nothing built | [004](specs/004-raw-reads.md) |
+| Show this plan as a designed page | Live | [005](specs/005-plan-page.md) |
 
 ## Critical dependencies
 
@@ -158,5 +159,7 @@ Work we know about and chose not to do yet. **Nothing gets dropped without a lin
 
 Update this file in the same pull request as the work. `tests/test_docs.py` fails if a spec isn't
 listed here, or a link between our docs is broken. It can't tell whether the words are still true.
-So read it from top to bottom at the moments listed at
-the top, and update the date.
+So read it from top to bottom at the moments listed at the top, and update the date.
+
+[The designed version](https://genotype-check.vercel.app/plan.html) is built from this file each time
+the site is published. Edit this one, never that one.

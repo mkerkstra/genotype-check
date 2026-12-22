@@ -13,7 +13,9 @@ SPECS = sorted((ROOT / "docs" / "specs").glob("[0-9]*.md"))
 
 @pytest.mark.parametrize("doc", DOCS, ids=lambda d: d.relative_to(ROOT).as_posix())
 def test_links_between_our_files_work(doc: Path) -> None:
-    links = re.findall(r"\]\(([^)#:\s]+)(?:#[^)]*)?\)", doc.read_text(encoding="utf-8"))
+    text = doc.read_text(encoding="utf-8")
+    links = re.findall(r"\]\(([^)#:\s]+)(?:#[^)]*)?\)", text)
+    links += re.findall(r'(?:src|srcset)="([^":]+)"', text)  # pictures
     assert [link for link in links if not (doc.parent / link).exists()] == []
 
 

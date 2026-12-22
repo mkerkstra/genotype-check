@@ -1,11 +1,13 @@
 """Collect the web page and the Python it runs into public/, ready to host.
 
-Run: uv run python scripts/build_web.py
+Run: uv run python -m scripts.build_web
 """
 
 import json
 import shutil
 from pathlib import Path
+
+from scripts.plan_page import build_page
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "public"
@@ -23,6 +25,7 @@ def build() -> None:
     shutil.copy(ROOT / "alleles.csv", OUT)
     shutil.copy(ROOT / "reference" / "MG1655_genes.gb", OUT / "reference.gb")
     shutil.copy(ROOT / "reference" / "MG1655_all_genes.tsv.gz", OUT)
+    (OUT / "plan.html").write_text(build_page(ROOT), encoding="utf-8")
     print(f"Built {OUT.name}/ with {sum(f.is_file() for f in OUT.rglob('*'))} files")
 
 
