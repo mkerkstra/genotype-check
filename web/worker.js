@@ -34,23 +34,29 @@ def tidy(text):
 {"check": check, "compare": compare, "tidy": tidy}
 `;
 
-// Fetch one of our own files and copy it into Python's file system.
-async function copyIn(py, from, to) {
-  const reply = await fetch(from);
-  if (!reply.ok) throw new Error(`Couldn't load ${from}`);
-  py.FS.writeFile(to, new Uint8Array(await reply.arrayBuffer()));
+// Download one of our own files.
+async function download(name) {
+  const reply = await fetch(name);
+  if (!reply.ok) throw new Error(`Couldn't load ${name}`);
+  return new Uint8Array(await reply.arrayBuffer());
+}
+
+async function loadPython() {
+  const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
+  return loadPyodide({ indexURL: PYODIDE });
+}
+
+// Our Python and its small tables: [[name, contents], ...]
+async function loadOurFiles() {
+  const modules = JSON.parse(new TextDecoder().decode(await download("modules.json")));
+  const names = [...modules.map((m) => `genotype_check/${m}`), "reference.gb", "alleles.csv"];
+  return Promise.all(names.map(async (name) => [name, await download(name)]));
 }
 
 async function start() {
-  const { loadPyodide } = await import(PYODIDE + "pyodide.mjs");
-  const py = await loadPyodide({ indexURL: PYODIDE });
+  const [py, files] = await Promise.all([loadPython(), loadOurFiles()]); // both at once
   py.FS.mkdirTree("/app/genotype_check");
-  const modules = await (await fetch("modules.json")).json();
-  await Promise.all([
-    ...modules.map((m) => copyIn(py, `genotype_check/${m}`, `/app/genotype_check/${m}`)),
-    copyIn(py, "reference.gb", "/app/reference.gb"),
-    copyIn(py, "alleles.csv", "/app/alleles.csv"),
-  ]);
+  for (const [name, contents] of files) py.FS.writeFile(`/app/${name}`, contents);
   const jobs = py.runPython(PYTHON);
   return { py, check: jobs.get("check"), compare: jobs.get("compare"), tidy: jobs.get("tidy") };
 }
@@ -61,7 +67,7 @@ ready.then(() => postMessage({ ready: true }), (e) => postMessage({ broken: Stri
 // The list of every gene is big, so it loads in the background. If that fails, the next check retries.
 let allGenes = null;
 function getAllGenes(py) {
-  allGenes ??= copyIn(py, "MG1655_all_genes.tsv.gz", "/app/all_genes.tsv.gz");
+  allGenes ??= download("MG1655_all_genes.tsv.gz").then((f) => py.FS.writeFile("/app/all_genes.tsv.gz", f));
   allGenes.catch(() => { allGenes = null; });
   return allGenes;
 }

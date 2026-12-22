@@ -93,22 +93,71 @@ def locate(genes: list[Gene], strands: Strands) -> tuple[dict[str, list[Copy]], 
 
     Only words found once in the reference genome are used. A gene with none is a
     repeat, like the ones inside mobile elements, and can't be told apart.
+
+    Two things keep this quick:
+      - It reads only the "+" strand. A gene on the "-" strand shows up there backwards,
+        so we look for each word backwards too.
+      - Most genes are identical. After one word matches, we compare the whole gene, and
+        if it's the same we jump to its end.
     """
-    words = {g.dna[i : i + WORD]: (g.name, i) for g in genes for i in word_spots(g.dna, g.repeats)}
-    total = Counter(name for name, _ in words.values())
-    hits: dict[tuple[str, Place], list[tuple[int, int]]] = defaultdict(list)
-    for place, dna in strands.items():
-        for pos in range(len(dna) - WORD + 1):
-            if found := words.get(dna[pos : pos + WORD]):
-                name, i = found
-                hits[name, place].append((pos, i))
+    spots = {g.name: word_spots(g.dna, g.repeats) for g in genes}
+    forward = {g.dna[i : i + WORD]: (g, i) for g in genes for i in spots[g.name]}
+    words = {word: (g, i, "+") for word, (g, i) in forward.items()}
+    words |= {reverse_complement(word): (g, i, "-") for word, (g, i) in forward.items()}
+    total = Counter(g.name for g, _ in forward.values())
+    backward = {g.name: reverse_complement(g.dna) for g in genes}
+    shared = _overlapping(genes)
+
+    hits: dict[Place, dict[str, list[tuple[int, int]]]] = {
+        place: defaultdict(list) for place in strands
+    }
+    for contig, dna in ((name, d) for (name, strand), d in strands.items() if strand == "+"):
+        end = len(dna) - WORD + 1
+        pos = 0
+        while pos < end:
+            pos = next((p for p in range(pos, end) if dna[p : p + WORD] in words), end)
+            if pos == end:
+                break
+            gene, i, strand = words[dna[pos : pos + WORD]]
+            size = len(gene.dna)
+            if strand == "+":
+                start, whole = pos - i, gene.dna
+            else:
+                start, whole = pos - (size - WORD - i), backward[gene.name]
+            # Where the gene starts, counted along its own strand.
+            own_start = start if strand == "+" else len(dna) - start - size
+            pairs = hits[contig, strand][gene.name]
+            if gene.name not in shared and start >= 0 and dna.startswith(whole, start):
+                pairs += [(own_start + n, n) for n in spots[gene.name]]
+                pos = start + size - WORD + 1  # the first word that isn't all inside this gene
+            else:
+                pairs.append((own_start + i, i))
+                pos += 1
+
     copies: dict[str, list[Copy]] = defaultdict(list)
-    for (name, place), pairs in hits.items():
-        for group in _split_copies(pairs):
-            if len(group) >= SCRAP * total[name]:
-                offsets = tuple(dict.fromkeys(pos - i for pos, i in group))
-                copies[name].append(Copy(place, offsets))
+    for place, by_gene in hits.items():
+        for name, found_pairs in by_gene.items():
+            for group in _split_copies(found_pairs):
+                if len(group) >= SCRAP * total[name]:
+                    offsets = tuple(dict.fromkeys(pos - i for pos, i in group))
+                    copies[name].append(Copy(place, offsets))
     return copies, {g.name for g in genes} - total.keys()
+
+
+def _overlapping(genes: list[Gene]) -> set[str]:
+    """Name the genes that overlap another by a whole word or more.
+
+    Jumping over one of these could miss words of the gene it overlaps.
+    """
+    found: set[str] = set()
+    ordered = sorted(genes, key=lambda g: g.start)
+    for n, a in enumerate(ordered):
+        for b in ordered[n + 1 :]:
+            if a.end - b.start < WORD:
+                break
+            if min(a.end, b.end) - b.start >= WORD:
+                found |= {a.name, b.name}
+    return found
 
 
 def word_spots(dna: str, repeats: frozenset[int] = frozenset()) -> list[int]:

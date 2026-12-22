@@ -21,6 +21,8 @@
 4,235 it can tell apart.
 
 1. **Find.** Take a 21-letter word every 25 letters of each gene and look for them all in one pass.
+   When a word matches, check the whole gene. If it's identical, jump straight to its end. Most
+   genes are, so most of the genome never has to be read word by word.
 2. **Compare.** Most genes are identical, so they're done.
 3. **Read the rest.** Translate the changed gene from its start to its first stop. A protein less
    than 90% of its normal length is called "probably broken". That's a rule of thumb, not proof.
@@ -53,7 +55,7 @@ For every match, subtract: position in genome − position in gene. That's the o
 - **Same offset on both sides of a codon:** the gene lines up, so we can read that codon.
 - **Offset jumps by about 1,336 partway through:** that much extra DNA is in the gene.
   If it matches IS2, that's `relA1`. (IS2 is 1,331 letters, plus a few copied at the join.)
-- **Only a few words match somewhere:** ignored. Short pieces turn up by chance.
+- **Only a few words in a row match somewhere:** ignored. Short pieces turn up by chance.
 - **No match on one side:** the assembly breaks there, so we can't tell.
 
 ## Check yourself

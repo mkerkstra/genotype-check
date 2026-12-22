@@ -15,7 +15,7 @@ from .alleles import Allele
 from .sequences import reverse_complement, translate
 
 WORD = 21  # long enough that a chance match in a bacterial genome is very unlikely
-MIN_RUN = 10  # ignore line-ups with fewer matching words: short pieces turn up by chance
+MIN_RUN = 10  # a line-up needs this many matching words in a row: short pieces turn up by chance
 NEAR = 120  # how close matches must be to both sides of a site to trust it
 
 # Names for the nested data below, so the function signatures stay readable.
@@ -45,6 +45,10 @@ def find_genes(
 ) -> tuple[Strands, dict[str, GeneMatches]]:
     """Scan both strands of the assembly once, for every gene.
 
+    It only looks up every 10th word (MIN_RUN) of the assembly. A line-up worth keeping
+    has at least 10 matching words in a row, so one of them is always looked up. That
+    gives the offset, and then the whole gene is compared at that offset.
+
     Returns (strands, matches):
       strands: {(contig, "+" or "-"): DNA}
       matches: {gene: {(contig, strand): {offset: sorted positions in the gene}}}
@@ -54,23 +58,34 @@ def find_genes(
         for i in range(len(dna) - WORD + 1):
             words[dna[i : i + WORD]].append((gene, i))
     strands: Strands = {}
-    matches: dict[str, dict[Place, dict[int, list[int]]]] = {
-        g: defaultdict(lambda: defaultdict(list)) for g in genes
-    }
     for name, dna in contigs.items():
         strands[name, "+"], strands[name, "-"] = dna, reverse_complement(dna)
+    matches: dict[str, GeneMatches] = {g: {} for g in genes}
     for where, dna in strands.items():
-        for pos in range(len(dna) - WORD + 1):
+        found: dict[tuple[str, int], None] = {}  # a dict, because a set forgets the order
+        for pos in range(0, len(dna) - WORD + 1, MIN_RUN):
             for gene, i in words.get(dna[pos : pos + WORD], ()):
-                matches[gene][where][pos - i].append(i)
-    kept = {}
-    for gene, places in matches.items():
-        long_runs = {
-            where: {o: hits for o, hits in offsets.items() if len(hits) >= MIN_RUN}
-            for where, offsets in places.items()
-        }
-        kept[gene] = {where: offsets for where, offsets in long_runs.items() if offsets}
-    return strands, kept
+                found[gene, pos - i] = None
+        for gene, offset in found:
+            hits = _matching_words(genes[gene], dna, offset)
+            if _has_long_run(hits):
+                matches[gene].setdefault(where, {})[offset] = hits
+    return strands, matches
+
+
+def _matching_words(gene: str, dna: str, offset: int) -> list[int]:
+    """List the positions in the gene whose word is the same in the assembly at this offset."""
+    first = max(0, -offset)  # the gene may start before the contig does
+    return [
+        i
+        for i in range(first, len(gene) - WORD + 1)
+        if gene[i : i + WORD] == dna[i + offset : i + offset + WORD]
+    ]
+
+
+def _has_long_run(hits: list[int]) -> bool:
+    """Say whether at least MIN_RUN of these sorted positions follow each other without a gap."""
+    return any(b - a == MIN_RUN - 1 for a, b in zip(hits, hits[MIN_RUN - 1 :], strict=False))
 
 
 def _touching(
