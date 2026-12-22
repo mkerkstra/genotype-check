@@ -9,11 +9,11 @@ Give it an assembled genome; it reports the genotype, the evidence, and what it 
 |---|---|---|
 | MG1655 (the reference) | None, and no other changes | |
 | NEB 5-alpha (CP017100) | recA1, endA1, gyrA96 | `relA1`: this genome has a normal *relA* |
-| DH10B (CP000948) | recA1, endA1, relA1 | `galU`: this genome has a normal *galU* |
+| DH10B (CP000948) | recA1, endA1, relA1 | `galU`: the coding part of *galU* is identical to MG1655 |
 
-These describe the published genomes, not every tube. For NEB 5-alpha, the survey also found the
-deletions, frameshifts and amino acid changes listed in its
-[genome paper](https://europepmc.org/article/PMC/PMC5105096).
+These describe the published genomes, not every tube. For NEB 5-alpha, the survey agrees with
+its [genome paper](https://europepmc.org/article/PMC/PMC5105096) on two deletions, two frameshifts
+and three amino acid changes. It disagrees on three genes, listed in [docs/LEADS.md](docs/LEADS.md).
 
 ## Two kinds of answer
 
@@ -64,7 +64,7 @@ it reads should be checked against the photo.
 
 - Five named alleles so far. For other label names, it shows any change in the gene they refer to.
 - Harmless K-12 lab strains only. Other strains get a warning or no survey.
-- 54 repeated genes can't be told apart, and genes for RNA aren't surveyed.
+- 54 repeated genes can't be told apart, and genes for RNA and pseudogenes aren't surveyed.
 - `hsdR17` is always CAN'T TELL: no source we found gives its exact change. NEB 5-alpha has an
   early stop in *hsdR* (W363*), a good lead, but no source ties it to that name yet.
 - Needs an assembled genome, not raw reads. Short-read assemblies often break at

@@ -2,6 +2,10 @@
 
 Expected answers come from each strain's label or genome paper. They were written down
 before the survey was first run on that genome, so the tests can't just agree with the code.
+
+Three things were added or changed after a first run, and say so where it matters: the NEB
+5-alpha genome paper test, and DH10B's galU and lacI (both predictions were wrong; cynR took
+lacI's place in the list of deleted genes).
 """
 
 from functools import cache
