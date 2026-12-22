@@ -30,7 +30,7 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then in t
     uv run genotype-check web/example.fasta       # try it on real NEB 5-alpha genes
     uv run genotype-check my_strain.fasta --label "recA1 endA1 gyrA96(NalR)"
 
-`uv run python scripts/fetch_genomes.py` downloads two whole genomes to test with.
+`uv run python scripts/fetch_genomes.py` downloads three whole genomes to test with.
 
 ## Change the code
 
@@ -43,6 +43,11 @@ Read [docs/PYTHON_PRACTICES.md](docs/PYTHON_PRACTICES.md) first. The short versi
 ## The web page
 
 The same Python runs inside the visitor's browser, so a genome is never uploaded.
+
+It shows the label answer first, then fills in every other gene. **Try NEB 5-alpha** checks that
+strain's whole published genome, [CP017100.1](https://www.ncbi.nlm.nih.gov/nuccore/CP017100.1),
+from `web/NEB5alpha.fasta.gz`. NCBI puts no limits on reusing GenBank records, but says that
+submitters may hold rights. If they object, remove that file and the button.
 
     uv run python scripts/build_web.py               # collects everything into public/
     uv run python -m http.server -d public 8000      # then open http://localhost:8000

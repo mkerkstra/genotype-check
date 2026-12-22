@@ -6,7 +6,7 @@ from pathlib import Path
 
 from .alleles import check_table, load_alleles
 from .evidence import check_allele, find_genes, protein_changes
-from .report import Result, build_result, write_report
+from .report import Result, add_survey, build_result, write_report
 from .sequences import read_fasta, read_reference
 from .survey import load_genes, survey
 
@@ -33,8 +33,17 @@ def analyse(
     strands, matches = find_genes(contigs, genes)
     evidence = {a.name: check_allele(a, strands, matches, elements) for a in alleles}
     changes = {g: protein_changes(dna, strands, matches[g]) for g, dna in genes.items()}
-    others = survey(*load_genes(all_genes_file), contigs) if all_genes_file else None
-    return build_result(alleles, evidence, changes, label, others)
+    result = build_result(alleles, evidence, changes, label)
+    return survey_genome(result, genome, all_genes_file) if all_genes_file else result
+
+
+def survey_genome(result: Result, genome: Path, all_genes_file: Path) -> Result:
+    """Add the survey of every gene to a result.
+
+    It's a separate step because it's the slow part: the web page shows the label answer
+    first, then calls this.
+    """
+    return add_survey(result, survey(*load_genes(all_genes_file), read_fasta(genome)))
 
 
 def run(

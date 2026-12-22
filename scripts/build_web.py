@@ -14,7 +14,7 @@ OUT = ROOT / "public"
 def build() -> None:
     """Start fresh each time, so nothing old is left behind."""
     shutil.rmtree(OUT, ignore_errors=True)
-    shutil.copytree(ROOT / "web", OUT)
+    shutil.copytree(ROOT / "web", OUT, ignore=shutil.ignore_patterns("example.fasta"))
     (OUT / "genotype_check").mkdir()
     modules = sorted((ROOT / "genotype_check").glob("*.py"))
     for m in modules:
@@ -22,6 +22,7 @@ def build() -> None:
     (OUT / "modules.json").write_text(json.dumps([m.name for m in modules]), encoding="utf-8")
     shutil.copy(ROOT / "alleles.csv", OUT)
     shutil.copy(ROOT / "reference" / "MG1655_genes.gb", OUT / "reference.gb")
+    shutil.copy(ROOT / "reference" / "MG1655_all_genes.tsv.gz", OUT)
     print(f"Built {OUT.name}/ with {sum(f.is_file() for f in OUT.rglob('*'))} files")
 
 

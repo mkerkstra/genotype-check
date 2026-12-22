@@ -15,4 +15,6 @@
 | Read label photos on the phone with Tesseract | Free, and the photo stays private | An AI vision service: likely better with handwriting, but it needs an account, costs money and uploads the photo |
 | Survey every gene, but never name what it finds | Works without a table of names, and a name needs a source | Guessing the allele from its gene |
 | Work out repeated words once, when building the reference | Repeats caused false changes in genes that were fine | Checking for repeats on every run |
+| Show the label answer first, and every gene in a second tab | "Is this the right strain?" is the question on the bench; 200 changes would bury it | One long page, or a list with a separate detail screen |
+| Keep one whole genome in Git, for the web example | The real check on a real genome, and the tests can run it on GitHub | Five cut-out genes, which can't show the survey; or downloading it from NCBI on every build |
 | Read papers through Europe PMC, and only CC BY ones | It's built for programs, and the license allows reuse | Getting around a publisher's block |

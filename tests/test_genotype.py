@@ -1,11 +1,12 @@
 """Known-answer tests: we know what each genome contains, so we know the right report."""
 
+import gzip
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from genotype_check.__main__ import ROOT, analyse, run
+from genotype_check.__main__ import ALL_GENES, ROOT, analyse, run, survey_genome
 from genotype_check.report import Result, parse_label
 from genotype_check.sequences import read_fasta, reverse_complement, translate
 from tests.fake_genome import GENES, IS2, genbank, genome, insert, random_dna, swap
@@ -171,6 +172,22 @@ def test_real_neb_5_alpha_genes() -> None:
         "relA": [],
         "hsdR": ["W363*"],
     }
+
+
+def test_the_web_example_from_end_to_end(tmp_path: Path) -> None:
+    """The same two steps as the web page: the label answer first, then every gene."""
+    genome = tmp_path / "genome.fasta"
+    genome.write_bytes(gzip.decompress((ROOT / "web" / "NEB5alpha.fasta.gz").read_bytes()))
+    label = analyse(genome, SMALL_REFERENCE, TABLE, "fhuA2 gyrA96 recA1 relA1 endA1")
+    assert label["survey"] is None
+    assert verdict(label, "relA1") == "CLAIMED, NOT FOUND"
+
+    whole = survey_genome(label, genome, ALL_GENES)
+    assert whole["alleles"] == label["alleles"]
+    assert [g["gene"] for g in whole["label_genes"]] == ["fhuA"]
+    assert whole["survey"] is not None
+    assert "relA" in whole["survey"]["unchanged"]
+    assert any("lacZ" in c["genes"] for c in whole["survey"]["changes"])
 
 
 DATA = ROOT / "data"

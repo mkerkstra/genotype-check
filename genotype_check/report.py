@@ -76,9 +76,10 @@ def build_result(
     evidence: dict[str, Evidence],
     changes: dict[str, list[str]],
     label: str | None = None,
-    survey: Survey | None = None,
 ) -> Result:
     """Collect everything we found into plain data, for the text report or the web page.
+
+    The survey of every other gene is added later, by add_survey.
 
     evidence: {allele name: Evidence}; changes: {gene: list of protein differences}
     """
@@ -107,7 +108,16 @@ def build_result(
         ],
         "changes": changes,
         "not_checked": not_checked,
-        "label_genes": match_label_genes(not_checked, survey),
+        "label_genes": [],
+        "survey": None,
+    }
+
+
+def add_survey(result: Result, survey: Survey) -> Result:
+    """Return a copy of the result with the survey in it, and what it saw in the label's genes."""
+    return {
+        **result,
+        "label_genes": match_label_genes(result["not_checked"], survey),
         "survey": survey,
     }
 
@@ -117,15 +127,16 @@ def match_label_genes(names: list[str], survey: Survey | None) -> list[LabelGene
 
     fhuA2 names the gene fhuA, so a change there is worth showing. It isn't proof that
     the change is fhuA2, because only a sourced table row can say what fhuA2 means.
+    A name can hold more than one gene: Δ(argF-lacZ)U169 gives argF and lacZ.
     """
     if survey is None or survey["problem"]:
         return []
     changed = {gene: c for c in survey["changes"] for gene in c["genes"]}
     found: list[LabelGene] = []
     for name in names:
-        gene = re.match(r"[a-z]{3}[A-Z](?![A-Za-z])", name)
-        if gene and gene[0] in changed:
-            found.append(LabelGene(name=name, gene=gene[0], what=changed[gene[0]]["what"]))
+        for gene in re.findall(r"(?<![A-Za-z])[a-z]{3}[A-Z](?![A-Za-z])", name):
+            if gene in changed:
+                found.append(LabelGene(name=name, gene=gene, what=changed[gene]["what"]))
     return found
 
 

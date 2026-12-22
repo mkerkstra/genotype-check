@@ -16,6 +16,7 @@
 - Whole-genome tests: write the expected answer from the label or paper before running the code.
 - Codon numbers count the start Met as 1. Papers often don't.
 - Don't bulk-copy a website or paper without checking its terms. Keep PDFs and genomes out of Git.
+  The one exception is the web example, `web/NEB5alpha.fasta.gz`.
 - Bug fix: add a failing test with a known answer first.
 - Before saying you're done, run `uv run python scripts/check.py --fix` and show me the result.
 - Never silence a check (`noqa`, `type: ignore`, skipped or deleted tests) without my OK.
