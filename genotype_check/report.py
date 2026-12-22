@@ -12,6 +12,7 @@ class AlleleResult(TypedDict):
     """Everything we report about one allele."""
 
     name: str
+    written: str  # how the label writes it, or "" if it isn't on the label
     gene: str
     status: str
     verdict: str
@@ -60,6 +61,21 @@ def parse_label(label: str) -> list[str]:
     return [n for n in names if n]
 
 
+# Characters that labels use for the same thing: several deltas, phis and hyphens.
+_SAME = str.maketrans({"∆": "Δ", "φ": "Φ", "ϕ": "Φ", "‐": "-", "‑": "-", "–": "-"})
+
+
+def match_label(names: list[str], alleles: list[Allele]) -> dict[str, str]:
+    """Find our alleles on a label. Returns {allele name: how the label writes it}."""
+    written = {n.translate(_SAME): n for n in names}
+    found: dict[str, str] = {}
+    for a in alleles:
+        for n in (a.name, *a.other_names):
+            if n.translate(_SAME) in written:
+                found.setdefault(a.name, written[n.translate(_SAME)])
+    return found
+
+
 def verdict(status: Status, claimed: bool | None) -> str:
     """Combine what we saw with what the label says. claimed is None with no label."""
     if status == Status.CANT_TELL:
@@ -84,7 +100,9 @@ def build_result(
     evidence: {allele name: Evidence}; changes: {gene: list of protein differences}
     """
     claimed = None if label is None else parse_label(label)
-    not_checked = [n for n in claimed or [] if n not in evidence]
+    on_label = match_label(claimed or [], alleles)
+    ours = {n.translate(_SAME) for a in alleles for n in (a.name, *a.other_names)}
+    not_checked = [n for n in claimed or [] if n.translate(_SAME) not in ours]
     return {
         "found": sorted(
             (a.name for a in alleles if evidence[a.name].status == Status.PRESENT), key=str.lower
@@ -92,12 +110,13 @@ def build_result(
         "alleles": [
             {
                 "name": a.name,
+                "written": on_label.get(a.name, ""),
                 "gene": a.gene,
                 "status": evidence[a.name].status,
                 "verdict": verdict(
-                    evidence[a.name].status, None if claimed is None else a.name in claimed
+                    evidence[a.name].status, None if claimed is None else a.name in on_label
                 ),
-                "claimed": claimed is not None and a.name in claimed,
+                "claimed": a.name in on_label,
                 "why": evidence[a.name].reason,
                 "effect": a.effect,
                 "source": a.source,
@@ -175,7 +194,7 @@ def write_report(result: Result) -> str:
     """Turn a result into text."""
     lines = ["Genotype (checked alleles only): " + (" ".join(result["found"]) or "none found"), ""]
     for a in result["alleles"]:
-        lines += [f"{a['name']:8} {a['verdict']}", f"         why:    {a['why']}"]
+        lines += [f"{a['written'] or a['name']:8} {a['verdict']}", f"         why:    {a['why']}"]
         if a["status"] != Status.ABSENT:
             lines.append(f"         effect: {a['effect']}")
         lines += [f"         source: {a['source']}  {a['url']}", ""]

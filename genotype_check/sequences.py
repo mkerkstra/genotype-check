@@ -102,6 +102,40 @@ def element_family(feature: Feature) -> str:
     return found[1] if found else ""
 
 
+FLANK = 1000  # how much DNA to keep on each side of a region that can be deleted
+
+
+@dataclass(frozen=True)
+class Flanks:
+    """The DNA on both sides of a region, and how far apart the two sides normally are."""
+
+    dna: str  # FLANK letters from before the region, then FLANK letters from after it
+    apart: int
+
+
+def read_flanks(path: Path, name: str, first: str, last: str) -> Flanks:
+    """Get the flanks of the region from one gene to another.
+
+    The short reference has them ready made, stored under the allele's name. In a full
+    genome they are cut out here.
+    """
+    features = read_features(path)
+    for f in features:
+        if f.kind == "misc_feature" and note(f, "label") == name:
+            return Flanks(f.dna, int(note(f, "note")))
+    genome = next((f.dna for f in features if f.kind == "source"), "")
+    spots = {note(f, "gene"): (f.start, f.end) for f in features if f.kind == "CDS"}
+    if not genome or first not in spots or last not in spots:
+        raise ValueError(
+            f"{name}: the reference has no DNA around {first} to {last}. "
+            "Run scripts/build_reference.py."
+        )
+    start, end = spots[first][0], spots[last][1]
+    if not FLANK <= start < end <= len(genome) - FLANK:
+        raise ValueError(f"{name}: {first} must come before {last}. Swap them.")
+    return Flanks(genome[start - FLANK : start] + genome[end : end + FLANK], end - start)
+
+
 def read_reference(path: Path) -> tuple[dict[str, str], dict[str, list[str]]]:
     """Read the annotated reference (GenBank). Returns (genes, elements).
 

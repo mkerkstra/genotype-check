@@ -106,9 +106,11 @@ const list = (names) => new Intl.ListFormat("en").format(names);
 const capital = (text) => text[0].toUpperCase() + text.slice(1);
 const fact = (term, ...what) => el("div", {}, el("dt", { textContent: term }), el("dd", {}, ...what));
 
+const nameOf = (a) => a.written || a.name; // the label's own spelling, if it's on the label
+
 // The one-sentence answer.
 function headline(r, labelled) {
-  const named = (verdict) => r.alleles.filter((a) => a.verdict === verdict).map((a) => a.name);
+  const named = (verdict) => r.alleles.filter((a) => a.verdict === verdict).map(nameOf);
   const missing = named("CLAIMED, NOT FOUND"), extra = named("FOUND, NOT ON LABEL");
   const be = (names) => `${list(names)} ${names.length === 1 ? "is" : "are"}`;
   if (!labelled) return r.found.length ? `This genome has ${list(r.found)}` : "None of the checked mutations found";
@@ -131,12 +133,12 @@ function showLabel(r, skipped, labelled) {
   const alleles = r.alleles.toSorted((a, b) => WORDS[a.verdict][2] - WORDS[b.verdict][2]);
   $("alleles").replaceChildren(...alleles.map((a) => {
     const [words, look] = WORDS[a.verdict];
-    const notes = r.changes[a.gene] ?? [];
+    const notes = r.changes[a.gene]; // big deletions have no single gene to list
     return el("details", { className: `row ${look}`, open: look === "bad" },
-      el("summary", {}, el("b", { className: "gene", textContent: a.name }), el("span", { className: `verdict ${look}`, textContent: words })),
+      el("summary", {}, el("b", { className: "gene", textContent: nameOf(a) }), el("span", { className: `verdict ${look}`, textContent: words })),
       el("dl", { className: "body" },
         fact("What we saw", a.why),
-        fact(`Protein changes in ${a.gene}`, notes.join("; ") || "None"),
+        ...(notes ? [fact(`Protein changes in ${a.gene}`, notes.join("; ") || "None")] : []),
         fact("What the mutation does", a.effect),
         fact("Source", el("a", { href: a.url, target: "_blank", rel: "noopener noreferrer", textContent: a.source }))));
   }));
