@@ -2,7 +2,7 @@
 
     genome.fasta ──> sequences.py ──> evidence.py ──> report.py ──> text report
                                           ^                ^
-                       MG1655.gb ─────────┤                └── the label on the tube
+                 MG1655_genes.gb ───┤                └── the label on the tube
                        alleles.csv ───────┘ (alleles.py checks it first)
 
 | File | Job |
@@ -13,6 +13,15 @@
 | `evidence.py` | Finds each gene in the assembly and reads the spot that matters |
 | `report.py` | Compares the evidence with the label |
 | `__main__.py` | The command line; joins the steps |
+
+## The web page
+
+`web/app.js` takes the file and label and shows the answer. `web/worker.js` loads Pyodide
+(Python built to run in a browser) and calls the same `analyse` function as the command line.
+So a fix in `genotype_check/` fixes both. JavaScript never makes a biology decision.
+
+`reference/MG1655_genes.gb` holds just the genes we check, cut from the full genome. After
+adding an allele in a new gene, run `scripts/build_reference.py`, or the tool will stop.
 
 ## The one idea to understand: offsets
 

@@ -5,14 +5,14 @@ from pathlib import Path
 
 from .alleles import check_table, load_alleles
 from .evidence import check_allele, find_genes, protein_changes
-from .report import write_report
+from .report import build_result, write_report
 from .sequences import read_fasta, read_reference
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def run(genome, reference, table, label=None):
-    """Do the whole job: read files, check the table, gather evidence, report."""
+def analyse(genome, reference, table, label=None):
+    """Do the whole job: read files, check the table, gather evidence. Returns plain data."""
     all_genes, elements = read_reference(reference)
     alleles = load_alleles(table)
     check_table(alleles, all_genes, elements)
@@ -20,7 +20,12 @@ def run(genome, reference, table, label=None):
     strands, matches = find_genes(read_fasta(genome), genes)
     evidence = {a.name: check_allele(a, strands, matches, elements) for a in alleles}
     changes = {g: protein_changes(g, dna, strands, matches[g]) for g, dna in genes.items()}
-    return write_report(alleles, evidence, changes, label)
+    return build_result(alleles, evidence, changes, label)
+
+
+def run(genome, reference, table, label=None):
+    """Analyse a genome and return the text report."""
+    return write_report(analyse(genome, reference, table, label))
 
 
 def main():
@@ -28,7 +33,7 @@ def main():
     p = argparse.ArgumentParser(prog="genotype_check", description="Check an E. coli K-12 strain's genotype from its assembled genome.")
     p.add_argument("genome", help="assembled genome, FASTA")
     p.add_argument("--label", help="the genotype you were told, in quotes")
-    p.add_argument("--reference", default=ROOT / "data" / "MG1655.gb", help="annotated MG1655, GenBank format")
+    p.add_argument("--reference", default=ROOT / "reference" / "MG1655_genes.gb", help="annotated reference, GenBank format")
     p.add_argument("--alleles", default=ROOT / "alleles.csv", help="allele table")
     a = p.parse_args()
     try:

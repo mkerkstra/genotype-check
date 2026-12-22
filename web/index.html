@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strain label check</title>
+<meta name="description" content="Check whether an E. coli K-12 lab strain has the mutations on its label, from its assembled genome.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='9' width='26' height='14' rx='7' fill='%234b2391'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Does your strain match its label?</h1>
+    <p>Give it an assembled <i>E. coli</i> K-12 genome. It looks for five classic lab mutations and shows its evidence.</p>
+    <form id="form">
+      <label class="tube"><span>What the tube says <em>(optional)</em></span>
+        <input id="label" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="recA1 endA1 gyrA96(NalR) relA1">
+      </label>
+      <label class="drop" id="drop">
+        <input id="file" type="file" accept=".fasta,.fa,.fna,.fas,.txt,.gz">
+        <strong id="fileName">Choose a genome, or drop it here</strong>
+        <span>Assembled FASTA, .gz is fine. Raw reads won't work.</span>
+      </label>
+      <div class="actions">
+        <button id="go" type="submit" disabled>Check strain</button>
+        <button id="example" type="button" class="plain">Try NEB 5-alpha</button>
+        <span id="status" role="status"></span>
+      </div>
+    </form>
+    <p class="private">Your genome isn't uploaded. The check runs in this browser tab.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="result" hidden tabindex="-1" aria-label="Result">
+    <h2>What the genome says</h2>
+    <p id="genotype" class="genotype"></p>
+    <p id="summary"></p>
+    <ul id="alleles"></ul>
+    <div id="skipped" hidden><h3>On the label, but not checked</h3><p></p></div>
+    <h3>Every protein change in these genes</h3>
+    <dl id="changes"></dl>
+    <p class="note" id="review"></p>
+    <button id="copy" type="button" class="plain">Copy text report</button>
+  </section>
+
+  <section class="about">
+    <h2>What it can and can't tell you</h2>
+    <dl>
+      <div><dt>It checks</dt><dd>recA1, endA1, gyrA96 and relA1, plus any other protein change in those genes and in hsdR.</dd></div>
+      <div><dt>It can't confirm hsdR17</dt><dd>No source we found says exactly which change that name means.</dd></div>
+      <div><dt>"Can't tell" isn't "absent"</dt><dd>It means the assembly has a gap or a break there. Insertions like relA1 often cause one.</dd></div>
+      <div><dt>It isn't a full genotype</dt><dd>Other alleles, plasmids, F factor and phages aren't checked.</dd></div>
+    </dl>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

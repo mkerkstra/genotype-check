@@ -33,27 +33,37 @@ def verdict(status, claimed):
     return "FOUND, NOT ON LABEL" if status == PRESENT else "not present"
 
 
-def write_report(alleles, evidence, changes, label=None):
-    """Build the full text report.
+def build_result(alleles, evidence, changes, label=None):
+    """Collect everything we found into plain data, for the text report or the web page.
 
     evidence: {allele name: Evidence}; changes: {gene: list of protein differences}
     """
     claimed = None if label is None else parse_label(label)
-    found = [a.name for a in alleles if evidence[a.name].status == PRESENT]
-    lines = ["Genotype (checked alleles only): " + (" ".join(sorted(found, key=str.lower)) or "none found"), ""]
-    for a in alleles:
-        e = evidence[a.name]
-        lines += [f"{a.name:8} {verdict(e.status, None if claimed is None else a.name in claimed)}",
-                  f"         why:    {e.reason}"]
-        if e.status != ABSENT:
-            lines.append(f"         effect: {a.effect}")
-        lines += [f"         source: {a.source}  {a.url}", ""]
+    return {
+        "found": sorted((a.name for a in alleles if evidence[a.name].status == PRESENT), key=str.lower),
+        "alleles": [{"name": a.name, "gene": a.gene, "status": evidence[a.name].status,
+                     "verdict": verdict(evidence[a.name].status, None if claimed is None else a.name in claimed),
+                     "claimed": claimed is not None and a.name in claimed,
+                     "why": evidence[a.name].reason, "effect": a.effect, "source": a.source, "url": a.url,
+                     "checked_by": a.checked_by} for a in alleles],
+        "changes": changes,
+        "not_checked": [n for n in claimed or [] if n not in evidence],
+    }
+
+
+def write_report(result):
+    """Turn a result into text."""
+    lines = ["Genotype (checked alleles only): " + (" ".join(result["found"]) or "none found"), ""]
+    for a in result["alleles"]:
+        lines += [f"{a['name']:8} {a['verdict']}", f"         why:    {a['why']}"]
+        if a["status"] != ABSENT:
+            lines.append(f"         effect: {a['effect']}")
+        lines += [f"         source: {a['source']}  {a['url']}", ""]
     lines.append("All protein differences from the reference in these genes:")
-    lines += [f"  {gene}: {'; '.join(notes) or 'none'}" for gene, notes in changes.items()]
-    skipped = [n for n in claimed or [] if n not in evidence]
-    if skipped:
-        lines += ["", "On the label but NOT CHECKED (not in alleles.csv): " + ", ".join(skipped)]
-    unchecked = [a.name for a in alleles if not a.checked_by]
+    lines += [f"  {gene}: {'; '.join(notes) or 'none'}" for gene, notes in result["changes"].items()]
+    if result["not_checked"]:
+        lines += ["", "On the label but NOT CHECKED (not in alleles.csv): " + ", ".join(result["not_checked"])]
+    unchecked = [a["name"] for a in result["alleles"] if not a["checked_by"]]
     if unchecked:
         lines += ["", "Table rows no person has checked against the paper yet: " + ", ".join(unchecked)]
     return "\n".join(lines)

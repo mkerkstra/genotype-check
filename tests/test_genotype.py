@@ -196,6 +196,15 @@ REAL = ROOT / "data"
 @unittest.skipUnless((REAL / "NEB5alpha.fasta").exists() and (REAL / "MG1655.gb").exists(),
                      "run scripts/fetch_genomes.py to include the real-genome tests")
 class RealGenomeTest(unittest.TestCase):
+    def test_small_reference_gives_the_same_answers(self):
+        for g in ("MG1655.fasta", "NEB5alpha.fasta"):
+            self.assertEqual(run(REAL / g, REAL / "MG1655.gb", TABLE),
+                             run(REAL / g, ROOT / "reference" / "MG1655_genes.gb", TABLE))
+
+    def test_web_example_matches_the_full_genome(self):
+        self.assertEqual(run(ROOT / "web" / "example.fasta", REAL / "MG1655.gb", TABLE),
+                         run(REAL / "NEB5alpha.fasta", REAL / "MG1655.gb", TABLE))
+
     def test_mg1655_has_none(self):
         text = run(REAL / "MG1655.fasta", REAL / "MG1655.gb", TABLE)
         self.assertIn("none found", text)

@@ -1,0 +1,46 @@
+/* Colours come from a Gram stain: crystal violet, and safranin pink for a mismatch. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17131f);--ink:light-dark(#1d1530,#f0ecf8);--mut:light-dark(#625a75,#aaa1bd);
+--line:light-dark(#dcd6e8,#3a3249);--violet:#4b2391;--violet-ink:light-dark(#4b2391,#bca3f2);--pink:light-dark(#c2185b,#ff7eb0);--pink-bg:light-dark(#fdeaf2,#3d1628)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Avenir Next","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:900px;margin:auto;padding:0 20px}
+header{background:var(--violet);color:#fff;padding:44px 0 26px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+header p{max-width:60ch;margin:0 0 24px}
+h2{font-size:26px;line-height:1.2;margin:0 0 12px}
+h3{font-size:18px;margin:30px 0 8px}
+input,button{font:inherit}
+.tube{display:block;background:#fff;color:#1d1530;border-radius:12px 34px 34px 12px;padding:14px 28px 14px 18px;margin-bottom:12px}
+.tube span{display:block;font-size:14px;color:#625a75}.tube em{font-style:normal}
+.tube input{width:100%;border:0;border-bottom:2px solid #dcd6e8;border-radius:0;background:none;color:inherit;padding:6px 0;font:500 clamp(16px,2.6vw,22px)/1.4 ui-monospace,Menlo,Consolas,monospace}
+.tube input::placeholder{color:#8d849f}
+.tube input:focus{outline:0;border-color:#4b2391}
+.tube:focus-within,.drop:focus-within{outline:3px solid #ffb3d1;outline-offset:2px}
+.drop{display:block;border:2px dashed #b9a2e6;border-radius:12px;padding:20px 18px;cursor:pointer;position:relative}
+.drop:hover,.drop.over{background:#5d33a8}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.drop strong{display:block;overflow-wrap:anywhere}.drop span{font-size:15px;color:#e3d9f7}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0}
+button{min-height:46px;padding:0 22px;border-radius:23px;border:2px solid #fff;background:#fff;color:#4b2391;font-weight:600;cursor:pointer}
+button.plain{background:none;color:inherit;border-color:currentColor}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #ff7eb0;outline-offset:2px}
+header .private{font-size:15px;color:#e3d9f7;margin:0}
+main section{padding:38px 0 8px}
+#result:focus{outline:0}
+.genotype{font:600 clamp(22px,4.5vw,36px)/1.3 ui-monospace,Menlo,Consolas,monospace;color:var(--violet-ink);margin:0 0 8px;overflow-wrap:anywhere}
+#alleles{list-style:none;padding:0;margin:20px 0}
+#alleles li{display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:4px 18px;padding:16px 0;border-top:1px solid var(--line)}
+#alleles li.bad{background:var(--pink-bg);margin:0 -14px;padding:16px 14px;border-radius:10px;border-top-color:transparent}
+#alleles b{font:600 19px/1.5 ui-monospace,Menlo,Consolas,monospace}
+#alleles p{margin:0}#alleles small{font-size:15px;color:var(--mut)}
+.verdict{font-weight:600;font-size:15px;white-space:nowrap}
+.verdict.yes{color:var(--violet-ink)}.verdict.no,.verdict.dunno{color:var(--mut)}.verdict.bad{color:var(--pink)}
+#alleles li.bad+li{border-top-color:transparent}
+a{color:inherit;text-underline-offset:3px}
+dl{margin:0}#changes div,.about dl div{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:2px 18px;padding:9px 0;border-top:1px solid var(--line)}
+#changes div{grid-template-columns:110px minmax(0,1fr)}#changes dt{font-family:ui-monospace,Menlo,Consolas,monospace}
+dt{font-weight:600}dd{margin:0}
+.note{color:var(--mut);font-size:15px;margin:22px 0}
+.about{padding-bottom:60px!important}
+@media(max-width:600px){#alleles li{grid-template-columns:minmax(0,1fr) auto}#alleles li div{grid-column:1/-1;grid-row:2}.about dl div{grid-template-columns:minmax(0,1fr)}}

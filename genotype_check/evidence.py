@@ -126,7 +126,7 @@ def check_allele(allele, strands, matches, elements):
     """Pick the right check for this kind of allele."""
     gene_matches = matches[allele.gene]
     if allele.kind == "unknown":
-        return Evidence(CANT_TELL, "nobody has given us the exact change to look for")
+        return Evidence(CANT_TELL, "we have no source for the exact change, so there is nothing to look for")
     if not gene_matches:
         return Evidence(CANT_TELL, f"{allele.gene} wasn't found: deleted, or missing from the assembly")
     if allele.kind == "substitution":

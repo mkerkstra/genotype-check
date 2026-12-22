@@ -21,9 +21,16 @@ Not yet shown: that the tool finds `relA1` in a real strain that has it.
 Needs Python 3.8+ and nothing else.
 
     python3 -m unittest                     # tests, no download needed
-    python3 scripts/fetch_genomes.py        # get the reference and a DH5α relative from NCBI
+    python3 scripts/fetch_genomes.py        # get two real genomes from NCBI to try
     python3 -m genotype_check data/MG1655.fasta
     python3 -m genotype_check my_strain.fasta --label "recA1 endA1 gyrA96(NalR)"
+
+## The web page
+
+The same Python runs inside the visitor's browser, so a genome is never uploaded.
+
+    python3 scripts/build_web.py                      # collects everything into public/
+    python3 -m http.server --directory public 8000    # then open http://localhost:8000
 
 ## Reading the verdicts
 
