@@ -127,7 +127,7 @@ def check_substitution(allele: Allele, strands: Strands, gene_matches: GeneMatch
     )
 
 
-def _similarity(piece: str, copies: list[str]) -> float:
+def similarity(piece: str, copies: list[str]) -> float:
     """Share of the inserted DNA's words that also occur in a known element (0 to 1)."""
     known = {
         c[i : i + WORD]
@@ -164,7 +164,7 @@ def check_insertion(
                     continue
                 piece = strands[where][site + a : site + b]
                 full = max(map(len, copies))
-                if _similarity(piece, copies) > 0.8 and 0.9 * full < len(piece) < 1.1 * full:
+                if similarity(piece, copies) > 0.8 and 0.9 * full < len(piece) < 1.1 * full:
                     found.append(
                         Evidence(
                             Status.PRESENT,

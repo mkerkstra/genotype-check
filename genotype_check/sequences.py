@@ -1,6 +1,7 @@
 """Read genome files and do basic DNA operations. No biology decisions here."""
 
 import re
+from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 
@@ -58,33 +59,60 @@ def read_fasta(path: Path) -> dict[str, str]:
     return contigs
 
 
+@dataclass(frozen=True)
+class Feature:
+    """One annotated piece of the reference genome."""
+
+    kind: str  # such as "CDS" (a protein-coding gene) or "mobile_element"
+    start: int  # counted from 0
+    end: int
+    dna: str  # read in the feature's own direction
+    notes: str  # the rest of its annotation
+
+
+def read_features(path: Path) -> list[Feature]:
+    """Read every simple feature of a GenBank file. Split features are left out."""
+    text = path.read_text(encoding="utf-8")
+    if "\nORIGIN" not in text or "\nFEATURES" not in text:
+        raise ValueError(f"{path} is not a full GenBank file with annotation and sequence.")
+    head, origin = text.split("\nORIGIN", 1)
+    dna = re.sub("[^A-Z]", "", origin.split("\n", 1)[1].split("//")[0].upper())
+    features = []
+    # A feature starts with its type in column 6; its details are indented further.
+    for block in re.split(r"\n {5}(?=\S)", head.split("\nFEATURES", 1)[1]):
+        kind, _, rest = block.partition(" ")
+        where = re.match(r"\s*(complement\()?(\d+)\.\.(\d+)", rest)
+        if not where:
+            continue
+        start, end = int(where[2]) - 1, int(where[3])
+        piece = reverse_complement(dna[start:end]) if where[1] else dna[start:end]
+        features.append(Feature(kind, start, end, piece, rest))
+    return features
+
+
+def note(feature: Feature, name: str) -> str:
+    """Return one annotation from a feature, such as its gene name, or "" if it has none."""
+    found = re.search(rf'/{name}="([^"]+)"', feature.notes)
+    return " ".join(found[1].split()) if found else ""
+
+
+def element_family(feature: Feature) -> str:
+    """Return a mobile element's family. NCBI adds a letter per copy: IS2A and IS2D are IS2."""
+    found = re.match(r"insertion sequence:(IS\d+)", note(feature, "mobile_element_type"))
+    return found[1] if found else ""
+
+
 def read_reference(path: Path) -> tuple[dict[str, str], dict[str, list[str]]]:
     """Read the annotated reference (GenBank). Returns (genes, elements).
 
     genes:    {gene name: coding DNA, starting at the start codon}
     elements: {"IS2": [DNA of each copy], ...} for the mobile elements
     """
-    text = path.read_text(encoding="utf-8")
-    if "\nORIGIN" not in text or "\nFEATURES" not in text:
-        raise ValueError(f"{path} is not a full GenBank file with annotation and sequence.")
-    head, origin = text.split("\nORIGIN", 1)
-    dna = re.sub("[^A-Z]", "", origin.split("\n", 1)[1].split("//")[0].upper())
     genes: dict[str, str] = {}
     elements: dict[str, list[str]] = {}
-    # A feature starts with its type in column 6; its details are indented further.
-    for block in re.split(r"\n {5}(?=\S)", head.split("\nFEATURES", 1)[1]):
-        kind, _, rest = block.partition(" ")
-        where = re.match(r"\s*(complement\()?(\d+)\.\.(\d+)", rest)
-        if not where:
-            continue  # split or partial features: not needed for our genes
-        piece = dna[int(where[2]) - 1 : int(where[3])]
-        if where[1]:
-            piece = reverse_complement(piece)
-        gene = re.search(r'/gene="([^"]+)"', rest)
-        # NCBI adds a letter per copy (IS2A, IS2D); we want the family, IS2.
-        element = re.search(r'/mobile_element_type="insertion sequence:(IS\d+)', rest)
-        if kind == "CDS" and gene:
-            genes.setdefault(gene[1], piece)
-        elif kind == "mobile_element" and element:
-            elements.setdefault(element[1], []).append(piece)
+    for f in read_features(path):
+        if f.kind == "CDS" and note(f, "gene"):
+            genes.setdefault(note(f, "gene"), f.dna)
+        elif f.kind == "mobile_element" and element_family(f):
+            elements.setdefault(element_family(f), []).append(f.dna)
     return genes, elements

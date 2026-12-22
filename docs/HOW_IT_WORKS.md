@@ -11,8 +11,22 @@
 | `sequences.py` | Reads genome files, translates DNA |
 | `alleles.py` | Loads the table, and stops if it disagrees with the reference |
 | `evidence.py` | Finds each gene in the assembly and reads the spot that matters |
+| `survey.py` | Compares every other gene with MG1655 and describes what changed |
 | `report.py` | Compares the evidence with the label |
 | `__main__.py` | The command line; joins the steps |
+
+## The survey of every gene
+
+`evidence.py` asks one question about five genes. `survey.py` asks "what's different?" about all
+4,235 it can tell apart.
+
+1. **Find.** Take a 21-letter word every 25 letters of each gene and look for them all in one pass.
+2. **Compare.** Most genes are identical, so they're done.
+3. **Read the rest.** Translate the changed gene from its start to its first stop. A protein less
+   than 90% of its normal length is called "probably broken". That's a rule of thumb, not proof.
+
+"Deleted" is only used when genes on both sides are on one contig and closer together than in
+MG1655. Otherwise it says "not found", because the assembly may just have a gap.
 
 ## The web page
 

@@ -1,4 +1,4 @@
-"""Download the two known-answer genomes from NCBI into data/ (needs internet)."""
+"""Download the known-answer genomes from NCBI into data/ (needs internet)."""
 
 from pathlib import Path
 from urllib.request import urlopen
@@ -9,6 +9,7 @@ GENOMES = [  # file name, NCBI accession, format, words its first line must cont
     ("MG1655.gb", "NC_000913.3", "gbwithparts", "NC_000913"),
     ("MG1655.fasta", "NC_000913.3", "fasta", "MG1655"),
     ("NEB5alpha.fasta", "CP017100", "fasta", "5-alpha"),
+    ("DH10B.fasta", "CP000948", "fasta", "DH10B"),
 ]
 
 

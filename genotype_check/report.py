@@ -5,6 +5,7 @@ from typing import TypedDict
 
 from .alleles import Allele
 from .evidence import Evidence, Status
+from .survey import Survey
 
 
 class AlleleResult(TypedDict):
@@ -22,6 +23,14 @@ class AlleleResult(TypedDict):
     checked_by: str
 
 
+class LabelGene(TypedDict):
+    """A label name we can't check, and what the survey saw in the gene it names."""
+
+    name: str
+    gene: str
+    what: str
+
+
 class Result(TypedDict):
     """The whole answer for one strain, ready for text or the web page."""
 
@@ -29,6 +38,8 @@ class Result(TypedDict):
     alleles: list[AlleleResult]
     changes: dict[str, list[str]]
     not_checked: list[str]
+    label_genes: list[LabelGene]
+    survey: Survey | None
 
 
 def parse_label(label: str) -> list[str]:
@@ -65,12 +76,14 @@ def build_result(
     evidence: dict[str, Evidence],
     changes: dict[str, list[str]],
     label: str | None = None,
+    survey: Survey | None = None,
 ) -> Result:
     """Collect everything we found into plain data, for the text report or the web page.
 
     evidence: {allele name: Evidence}; changes: {gene: list of protein differences}
     """
     claimed = None if label is None else parse_label(label)
+    not_checked = [n for n in claimed or [] if n not in evidence]
     return {
         "found": sorted(
             (a.name for a in alleles if evidence[a.name].status == Status.PRESENT), key=str.lower
@@ -93,8 +106,58 @@ def build_result(
             for a in alleles
         ],
         "changes": changes,
-        "not_checked": [n for n in claimed or [] if n not in evidence],
+        "not_checked": not_checked,
+        "label_genes": match_label_genes(not_checked, survey),
+        "survey": survey,
     }
+
+
+def match_label_genes(names: list[str], survey: Survey | None) -> list[LabelGene]:
+    """For label names outside our table, say what the survey saw in that gene.
+
+    fhuA2 names the gene fhuA, so a change there is worth showing. It isn't proof that
+    the change is fhuA2, because only a sourced table row can say what fhuA2 means.
+    """
+    if survey is None or survey["problem"]:
+        return []
+    changed = {gene: c for c in survey["changes"] for gene in c["genes"]}
+    found: list[LabelGene] = []
+    for name in names:
+        gene = re.match(r"[a-z]{3}[A-Z](?![A-Za-z])", name)
+        if gene and gene[0] in changed:
+            found.append(LabelGene(name=name, gene=gene[0], what=changed[gene[0]]["what"]))
+    return found
+
+
+def name_genes(genes: list[str]) -> str:
+    """Write a run of genes briefly: "argF to lacZ (75 genes)"."""
+    return genes[0] if len(genes) == 1 else f"{genes[0]} to {genes[-1]} ({len(genes)} genes)"
+
+
+def _write_survey(survey: Survey) -> list[str]:
+    """Turn the survey into text, with the changes most likely to matter first."""
+    lines = ["", "Every other gene:"]
+    if survey["problem"]:
+        return [*lines, "  " + survey["problem"]]
+    if survey["warning"]:
+        lines.append("  WARNING: " + survey["warning"])
+    lines.append(
+        f"  {survey['surveyed']:,} genes compared with MG1655: {survey['identical']:,} identical, "
+        f"{survey['silent']:,} changed without affecting the protein. "
+        f"{survey['skipped']:,} repeated genes can't be told apart."
+    )
+    titles = {
+        "lost": "Lost",
+        "broken": "Probably broken",
+        "unclear": "Can't tell",
+        "altered": "Altered protein (effect unknown)",
+    }
+    for kind, title in titles.items():
+        changes = [c for c in survey["changes"] if c["kind"] == kind]
+        if changes:
+            lines += ["", f"  {title}:"]
+            lines += [f"    {name_genes(c['genes'])}: {c['what']}" for c in changes]
+    return lines
 
 
 def write_report(result: Result) -> str:
@@ -115,6 +178,14 @@ def write_report(result: Result) -> str:
             "On the label but NOT CHECKED (not in alleles.csv): "
             + ", ".join(result["not_checked"]),
         ]
+    if result["label_genes"]:
+        lines += [
+            "",
+            "Changes in genes those names refer to (not proof that it's the same allele):",
+        ]
+        lines += [f"  {g['name']}: {g['gene']} {g['what']}" for g in result["label_genes"]]
+    if result["survey"]:
+        lines += _write_survey(result["survey"])
     unchecked = [a["name"] for a in result["alleles"] if not a["checked_by"]]
     if unchecked:
         lines += [

@@ -13,3 +13,6 @@
 | uv, Ruff, mypy and pytest for development | Widely used, and one command runs them all | More tools, or none. The tool itself still needs only Python |
 | Python 3.14 for development, 3.12 or newer to run it | 3.14 is what the web page's Pyodide uses | Whatever each computer happens to have |
 | Read label photos on the phone with Tesseract | Free, and the photo stays private | An AI vision service: likely better with handwriting, but it needs an account, costs money and uploads the photo |
+| Survey every gene, but never name what it finds | Works without a table of names, and a name needs a source | Guessing the allele from its gene |
+| Work out repeated words once, when building the reference | Repeats caused false changes in genes that were fine | Checking for repeats on every run |
+| Read papers through Europe PMC, and only CC BY ones | It's built for programs, and the license allows reuse | Getting around a publisher's block |

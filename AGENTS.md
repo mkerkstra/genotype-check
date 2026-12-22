@@ -12,6 +12,8 @@
 - Missing or unclear evidence is "can't tell", never "absent".
 - Never edit alleles.csv from memory. Propose rows in candidates.csv, following docs/BUILDING_THE_TABLE.md.
 - Never fill in `checked_by`. Only a person who has read the source does that.
+- The survey describes changes. It never gives them an allele name.
+- Whole-genome tests: write the expected answer from the label or paper before running the code.
 - Codon numbers count the start Met as 1. Papers often don't.
 - Don't bulk-copy a website or paper without checking its terms. Keep PDFs and genomes out of Git.
 - Bug fix: add a failing test with a known answer first.
