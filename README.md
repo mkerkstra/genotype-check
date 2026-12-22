@@ -46,11 +46,11 @@ uploading anything. It suits printed labels. Handwriting usually has to be typed
 it reads should be checked against the photo.
 
 **`main` is the live site.** Vercel publishes https://genotype-check.vercel.app each time `main`
-changes, and builds a private preview for other branches. So use a pull request, and wait for the
+changes, and builds a preview for other branches. So use a pull request, and wait for the
 checks to pass before merging: publishing doesn't wait for them.
 
-While this repo is private and on Vercel's free plan, only the project owner's commits are
-published. Anyone else's still run the checks, but the owner has to publish them.
+Keep this repo public: on Vercel's free plan, a private one publishes only its owner's commits.
+Never commit unpublished sequences or anything else private, because anyone can read it.
 
 ## Reading the verdicts
 
