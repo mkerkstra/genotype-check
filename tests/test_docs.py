@@ -1,6 +1,7 @@
 """Keep the plan, the specs and the links between our docs in step."""
 
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -30,6 +31,32 @@ def test_the_page_may_load_only_the_pyodide_it_uses() -> None:
     used = re.search(r"pyodide/(v[\d.]+)/", worker)
     assert used
     assert set(re.findall(r"net/pyodide/([^/ ]*)", settings)) == {used[1]}
+
+
+def test_the_page_may_load_only_the_photo_reader_it_uses() -> None:
+    photo = (ROOT / "web" / "photo.js").read_text(encoding="utf-8")
+    settings = (ROOT / "vercel.json").read_text(encoding="utf-8")
+    used = set(re.findall(r"\$\{CDN\}([^/`]+(?:/eng)?@[\d.]+)", photo))
+    assert len(used) == 3
+    assert set(re.findall(r"net/npm/([^ ]+?)/[ ;]", settings)) == used
+
+
+PUBLIC_GENOMES = {  # published sequences we mean to share; docs/SOURCES.md credits each one
+    "reference/MG1655_all_genes.tsv.gz",
+    "reference/MG1655_genes.gb",
+    "web/NEB5alpha.fasta.gz",
+    "web/example.fasta",
+}
+
+
+def test_no_other_genome_or_paper_is_in_git() -> None:
+    """Everything in Git is public. This stops an unpublished strain from being merged."""
+    kinds = r"\.(fa|fna|fasta|fastq|fq|gb|gbk|gbff|ab1|gz|zip|pdf)$"
+    listed = subprocess.run(
+        ["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True, encoding="utf-8"
+    )
+    files = {f for f in listed.stdout.split("\0") if re.search(kinds, f, re.IGNORECASE)}
+    assert files == PUBLIC_GENOMES
 
 
 def test_specs_name_real_tests() -> None:

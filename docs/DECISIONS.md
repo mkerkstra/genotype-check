@@ -20,6 +20,7 @@
 | Skip what's already explained: jump past identical genes, and read every 10th word for the label check | Several times faster in plain Python, with the same answers on every genome we tried | NumPy or a compiled aligner: faster still, but a big download and harder to follow |
 | Measure big deletions from the DNA on both sides | Works even when a prophage brought some of the genes back, as in NEB 5-alpha | Asking whether each gene is missing |
 | If one copy of a gene has a deletion and another is whole, say "can't tell" | Safe. It means XL1-Blue's M15, on its F plasmid beside a damaged *lacZ*, won't be confirmed | Counting any one copy as proof |
+| Call a stretch missing at the ends of a file "not found", not "deleted" | A file that stops early looks the same as a circle cut open at a deletion | Assuming one long contig is the whole circle |
 | Credit every source in one file, and on the page | Open licenses require it, and it lets people check us | Links in the table alone |
 | Keep one plan that governs the project, in Markdown, and build the designed page from it | A pull request shows exactly what changed, and the page can't fall behind | Designing the page by hand: a second copy that goes stale |
 | Write the small converter for that page ourselves | It only handles what the plan uses, and stops on anything else, so there's no new dependency | A Markdown package plus Mermaid, which our security settings would block |

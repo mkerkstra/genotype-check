@@ -108,6 +108,21 @@ def test_deleted_run_is_one_line() -> None:
     assert change["what"].startswith("deleted")
 
 
+@pytest.mark.parametrize("lost", [[0, 1], [38, 39], [0]], ids=["start", "end", "one gene"])
+def test_deletion_where_the_reference_starts(lost: list[int]) -> None:
+    """The chromosome is a circle, so the genes beside a deletion can be the last and first."""
+    whole = chromosome()
+    kept = whole[whole.index(SPACERS[2]) :] if 0 in lost else whole[: whole.index(SPACERS[38])]
+    if lost == [0]:
+        kept = whole[whole.index(SPACERS[1]) :]
+    middle = kept.index(SPACERS[20]) + 100
+    change = only_change(look(kept[middle:] + kept[:middle]))
+    assert change["genes"] == [NAMES[n] for n in lost]
+    assert change["what"].startswith("deleted")
+    # If the file itself starts or ends there, the rest may just be missing from it.
+    assert only_change(look(kept))["what"].startswith("not found")
+
+
 def test_missing_between_contigs_is_not_called_deleted() -> None:
     whole = chromosome()
     start, end = 200 + 10 * 1100 - 50, 200 + 15 * 1100 - 50

@@ -103,6 +103,24 @@ Only people can supply the ones marked MISSING.
 | 6 | One copy deleted, one whole: is "can't tell" right? It affects XL1-Blue | Biologist | Nothing. It's the safe answer for now |
 | 7 | How many people will use this, on how many strains? | Lab | Stage 3 |
 | 8 | Does the lab get assembled genomes, or raw reads? | Lab | [Spec 004](specs/004-raw-reads.md) |
+| 9 | If a gene has a normal copy and a changed one, should "Every gene" show the change? Today it counts as identical | Biologist | Nothing |
+| 10 | Can a row go live before a person has checked it, if it's clearly marked? The five live rows already did | Owner | How fast the table can grow |
+
+### Proposed: covering more names with less reading
+
+Two AI reviews in December 2026 suggested ways to grow the table faster. **None of this is agreed or
+built.** It's in the order we'd do it.
+
+| Idea | What it saves | The catch |
+|---|---|---|
+| **1. A review card for each proposed row:** the paper's own words, the codon check, and which published genomes have the change | A person answers yes or no, without hunting through the paper | A genome that has the change supports a row, but doesn't prove it. Published strains don't always match their labels: NEB 5-alpha lists relA1 and doesn't have it |
+| **2. Say more about names we have no row for:** "phoA is changed" or "phoA is identical to MG1655" | Useful for most labels, with no table at all | It can't say which allele it is. RNA genes such as glnV aren't compared, and `thi-1` doesn't name one gene |
+| **3. Compare more published K-12 genomes** to find which change goes with which name | Finds leads for [LEADS.md](LEADS.md) | Related strains share many changes by descent, so sharing isn't proof |
+| **4. Search open papers in bulk** for new rows | More rows to review | Only worth it once reviewing is quick. People are the bottleneck |
+
+We'd keep one rule: **a person approves what a name means.** Several AI models agreeing isn't
+evidence, because they learned from the same papers. The number to improve is approved rows per hour
+of a biologist's time.
 
 ### Who decides
 
@@ -135,6 +153,8 @@ Work we know about and chose not to do yet. **Nothing gets dropped without a lin
 | Testing on a real phone, in Safari, and with a screen reader | The agent can't. It only tested phone-sized windows | A person with a phone |
 | Testing the "copy report" button, and how long a first visit takes to load | Not done yet | Someone trying it on an ordinary connection |
 | Testing the "not K-12" warning on the web page | Only tested in code | A non-K-12 genome that's fine to use |
+| A record in each report of the file, the table version, the tool version and the date | It changes what the report says, so it needs a spec and an OK | The owner's OK. Worth doing before the table changes |
+| Automatic tests of the web page itself | It needs a new dependency that drives a browser | The owner's OK |
 | fhuA2, phoA8, thi-1 and glnV44 | No open source with the exact change, or a kind the table can't hold | [LEADS.md](LEADS.md) has the state of each |
 | Alleles MG1655 itself carries, such as rph-1 | The table assumes the reference is normal | A person deciding how to show it |
 | Three genes where we disagree with the NEB 5-alpha paper | The paper may use another version of the reference | Someone to compare the versions |
@@ -153,7 +173,7 @@ Work we know about and chose not to do yet. **Nothing gets dropped without a lin
 | "Can't tell" gets read as "absent" | The page explains it. Tests check that unclear evidence never says "absent" |
 | The published genome isn't the tube in the freezer | Stage 2 needs our own strains |
 | Nobody can maintain it without AI | Plain code, [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and an agent told to teach |
-| Someone puts unpublished DNA in this public repo | The rule is in the README. Nothing enforces it |
+| Someone puts unpublished DNA in this public repo | Git ignores genome files and PDFs, and a test stops new ones from being merged. DNA pasted into another kind of file would still get through |
 
 ## Keeping this current
 

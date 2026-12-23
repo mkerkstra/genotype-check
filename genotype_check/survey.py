@@ -19,12 +19,11 @@ from itertools import groupby, pairwise
 from pathlib import Path
 from typing import TypedDict
 
-from .evidence import WORD, Place, Strands, similarity
+from .evidence import SAME_COPY, WORD, Place, Strands, similarity
 from .sequences import reverse_complement, translate
 
 STARTS = ("ATG", "GTG", "TTG")  # the usual start codons
 STEP = 25  # one word every 25 letters is plenty to locate a gene
-SAME_COPY = 12_000  # pieces of one gene can be this far apart if something jumped into it
 WHOLE_GENOME = 0.8  # below this share of genes found, it isn't a whole K-12 genome
 SCRAP = 0.2  # ignore a match holding less than this share of a gene's words
 LOOK = 20  # how many genes past a deletion to look for its edges
@@ -282,7 +281,11 @@ def _differences(a: str, b: str) -> int:
 
 
 def _gap(left: Copy, right: Copy, left_gene: Gene, right_gene: Gene, length: int) -> int | None:
-    """Return the distance between two found genes in the assembly, or None if on other contigs."""
+    """Return the distance between two found genes in the assembly, or None if on other contigs.
+
+    It never measures around the ends of a contig. The chromosome is a circle, but a file
+    that stops early looks the same as one cut open at a deletion, so we can't tell.
+    """
     if left.place[0] != right.place[0]:
         return None
 
@@ -291,9 +294,7 @@ def _gap(left: Copy, right: Copy, left_gene: Gene, right_gene: Gene, length: int
         return (a, b) if copy.place[1] == "+" else (length - b, length - a)
 
     (a1, a2), (b1, b2) = span(left, left_gene), span(right, right_gene)
-    straight = max(a1, b1) - min(a2, b2)
-    around = length - (max(a2, b2) - min(a1, b1))  # the chromosome is a circle
-    return min(straight, around)
+    return max(a1, b1) - min(a2, b2)
 
 
 def _describe_lost(
@@ -301,6 +302,7 @@ def _describe_lost(
 ) -> str:
     """Say whether a run of missing genes is really deleted, or just not in the assembly."""
     # The nearest neighbours may be damaged or moved too, so look a few genes further out.
+    length = max(g.end for g in genes)  # near enough: the last gene ends close to the end
     outward = sorted(((n, m) for n in range(1, LOOK) for m in range(1, LOOK)), key=sum)
     for back, ahead in outward:
         left, right = genes[run[0] - back], genes[(run[-1] + ahead) % len(genes)]
@@ -309,6 +311,10 @@ def _describe_lost(
             continue
         gap = _gap(a[0], b[0], left, right, len(strands[a[0].place]))
         normal = right.start - left.end
+        if right.start < left.start:  # past the reference's last gene, and on from its first
+            normal += length
+        if normal > length / 2:  # on a circle, the short way round would be the other side
+            continue
         if gap is not None and gap < normal:
             size = f"about {(normal - gap) / 1000:,.1f} kb shorter"
             return f"deleted: the stretch from {left.name} to {right.name} is {size}"

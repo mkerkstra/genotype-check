@@ -18,6 +18,8 @@ WORD = 21  # long enough that a chance match in a bacterial genome is very unlik
 MIN_RUN = 10  # a line-up needs this many matching words in a row: short pieces turn up by chance
 JOIN = 15  # how many letters to read on each side of the join in a deletion
 NEAR = 120  # how close matches must be to both sides of a site to trust it
+SAME_COPY = 12_000  # pieces of one gene can be this far apart if something jumped into it
+GAP = "N" * 10  # assemblers write a row of Ns where they don't know how much DNA is missing
 
 # Names for the nested data below, so the function signatures stay readable.
 type Place = tuple[str, str]  # (contig name, "+" or "-" strand)
@@ -157,58 +159,58 @@ def similarity(piece: str, copies: list[str]) -> float:
     return sum(w in known for w in words) / len(words) if words else 0
 
 
+def _sides_of_insertions(left: set[int], right: set[int]) -> list[tuple[int, int]]:
+    """Pair up the two sides of each interrupted copy of a gene.
+
+    Extra DNA pushes the right side further along, so a left side belongs with the next
+    right side after it. If another left side comes first, that one is the closer match.
+    """
+    pairs = []
+    for a in left:
+        b = min((r for r in right if a < r < a + SAME_COPY), default=None)
+        if b is not None and a == max(o for o in left if o < b):
+            pairs.append((a, b))
+    return pairs
+
+
 def check_insertion(
     allele: Allele, strands: Strands, gene_matches: GeneMatches, copies: list[str]
 ) -> Evidence:
     """Look for extra DNA at the expected spot, and check it is the right element."""
     site = allele.codon * 3
     slack = 15  # insertions copy a few bases at the join, which blurs the exact spot
+    full = max(map(len, copies))
+    spot = f"{allele.gene} codon {allele.codon}"
     found = []
     for where, offsets in gene_matches.items():
+        dna = strands[where]
+        before, after = _touching(offsets, site, site)
+        straight = set(before) & set(after)  # the same offset on both sides: nothing inserted
+        for offset in straight:
+            if "N" in dna[site - slack + offset : site + slack + offset]:
+                found.append(Evidence(Status.CANT_TELL, f"{spot} has unreadable bases around it"))
+            else:
+                what = f"{allele.gene} runs straight through codon {allele.codon}, nothing inserted"
+                found.append(Evidence(Status.ABSENT, what))
         left, right = _touching(offsets, site + slack, site - slack)
-        # The same offset on both sides means nothing was inserted. The right side
-        # must start past the site, because the copied bases can reach just over it.
-        if set(left) & set(_touching(offsets, site, site)[1]):
-            found.append(
-                Evidence(
-                    Status.ABSENT,
-                    f"{allele.gene} runs straight through codon {allele.codon}, nothing inserted",
-                )
-            )
-            continue
-        for a in left:
-            for b in right:
-                if b - a < 1:
-                    continue
-                piece = strands[where][site + a : site + b]
-                full = max(map(len, copies))
-                if similarity(piece, copies) > 0.8 and 0.9 * full < len(piece) < 1.1 * full:
-                    found.append(
-                        Evidence(
-                            Status.PRESENT,
-                            f"{len(piece)} bp inserted after {allele.gene} codon "
-                            f"{allele.codon}, and it matches {allele.element}",
-                        )
-                    )
-                else:
-                    found.append(
-                        Evidence(
-                            Status.ABSENT,
-                            f"{len(piece)} bp inserted near {allele.gene} codon "
-                            f"{allele.codon}, but it isn't a full {allele.element}",
-                        )
-                    )
+        for a, b in _sides_of_insertions(set(left) - straight, set(right) - straight):
+            piece = dna[site + a : site + b]
+            if similarity(piece, copies) > 0.8 and 0.9 * full < len(piece) < 1.1 * full:
+                what = f"{len(piece)} bp inserted after {spot}, and it matches {allele.element}"
+                found.append(Evidence(Status.PRESENT, what))
+            elif "N" in piece:
+                what = f"there's extra DNA near {spot}, but some of it is unreadable"
+                found.append(Evidence(Status.CANT_TELL, what))
+            else:
+                what = f"{len(piece)} bp inserted near {spot}, but it isn't a full {allele.element}"
+                found.append(Evidence(Status.ABSENT, what))
     if not found:
         return Evidence(
             Status.CANT_TELL,
             f"{allele.gene} isn't continuous around codon {allele.codon}. An insertion "
             "can cause this by splitting the gene across contigs",
         )
-    if len({e.status for e in found}) > 1:
-        return Evidence(
-            Status.CANT_TELL, f"copies of {allele.gene} disagree around codon {allele.codon}"
-        )
-    return found[0]
+    return _agree(found, f"{allele.gene} around codon {allele.codon}") or found[0]
 
 
 def _agree(found: list[Evidence], place: str) -> Evidence | None:
@@ -216,6 +218,16 @@ def _agree(found: list[Evidence], place: str) -> Evidence | None:
     if len({e.status for e in found}) > 1:
         return Evidence(Status.CANT_TELL, f"copies of {place} disagree")
     return found[0] if found else None
+
+
+def _sides_of_copies(left: list[int], right: list[int]) -> list[tuple[int, int]]:
+    """Pair up the two sides of each copy of a gene: the ones closest to each other."""
+    pairs = []
+    for a in left:
+        b = min(right, key=lambda o: abs(o - a), default=None)
+        if b is not None and a == min(left, key=lambda o: abs(o - b)):
+            pairs.append((a, b))
+    return pairs
 
 
 def check_deletion(
@@ -231,32 +243,36 @@ def check_deletion(
     expected = translate(gene[left_end - JOIN : left_end] + gene[right_start : right_start + JOIN])
     found = []
     for where, offsets in gene_matches.items():
-        left, right = _touching(offsets, left_end, right_start)
-        for a in left:
-            for b in right:
-                gone = a - b  # removed DNA brings the right side closer
-                spot = left_end + a
-                across = translate(strands[where][spot - JOIN : spot + JOIN])
-                if gone == allele.size_bp and across != expected:
-                    what = f"{gone} bp of {allele.gene} are gone, but the join isn't quite the one "
-                    found.append(Evidence(Status.CANT_TELL, f"{what}we expect"))
-                elif gone == allele.size_bp:
-                    what = f"{gone} bp of {allele.gene} are gone, joining codon {allele.codon} "
-                    found.append(Evidence(Status.PRESENT, f"{what}to {allele.end_codon}"))
-                elif gone == 0:
-                    what = f"{allele.gene} still has codons {allele.codon + 1} to "
-                    found.append(Evidence(Status.ABSENT, f"{what}{allele.end_codon - 1}"))
-                else:
-                    word = "gone" if gone > 0 else "added"
-                    what = f"{abs(gone):,} bp {word} there, not {allele.size_bp} bp gone"
-                    found.append(Evidence(Status.ABSENT, f"{allele.gene} has {what}"))
+        dna = strands[where]
+        for a, b in _sides_of_copies(*_touching(offsets, left_end, right_start)):
+            gone = a - b  # removed DNA brings the right side closer
+            spot = left_end + a
+            across = translate(dna[spot - JOIN : spot + JOIN])
+            if GAP in dna[spot - NEAR : right_start + b + NEAR]:
+                what = f"{allele.gene} has a gap of unreadable bases there"
+                found.append(Evidence(Status.CANT_TELL, what))
+            elif gone == allele.size_bp and across != expected:
+                what = f"{gone} bp of {allele.gene} are gone, but the join isn't quite the one "
+                found.append(Evidence(Status.CANT_TELL, f"{what}we expect"))
+            elif gone == allele.size_bp:
+                what = f"{gone} bp of {allele.gene} are gone, joining codon {allele.codon} "
+                found.append(Evidence(Status.PRESENT, f"{what}to {allele.end_codon}"))
+            elif gone == 0:
+                what = f"{allele.gene} still has codons {allele.codon + 1} to "
+                found.append(Evidence(Status.ABSENT, f"{what}{allele.end_codon - 1}"))
+            else:
+                word = "gone" if gone > 0 else "added"
+                what = f"{abs(gone):,} bp {word} there, not {allele.size_bp} bp gone"
+                found.append(Evidence(Status.ABSENT, f"{allele.gene} has {what}"))
     return _agree(found, allele.gene) or Evidence(
         Status.CANT_TELL,
         f"{allele.gene} isn't cleanly covered around codons {allele.codon} to {allele.end_codon}",
     )
 
 
-def check_region(allele: Allele, flanks: Flanks, flank_matches: GeneMatches) -> Evidence:
+def check_region(
+    allele: Allele, flanks: Flanks, strands: Strands, flank_matches: GeneMatches
+) -> Evidence:
     """Measure how far apart the two sides of a region are, and so how much is gone.
 
     This needs both sides on one contig. Genes from the region may still turn up
@@ -265,14 +281,17 @@ def check_region(allele: Allele, flanks: Flanks, flank_matches: GeneMatches) -> 
     region = f"{allele.gene} to {allele.end_gene}"
     slack = allele.size_bp // 100  # papers round, and mobile elements come and go
     found = []
-    for offsets in flank_matches.values():
+    for where, offsets in flank_matches.items():
         left, right = _touching(offsets, FLANK, FLANK)
         for a in left:
             for b in right:
                 gone = flanks.apart - (b - a)
                 if b < a:  # the sides are in the wrong order, so this pair says nothing
                     continue
-                if abs(gone - allele.size_bp) <= slack:
+                if GAP in strands[where][FLANK + a : FLANK + b]:
+                    what = f"there's a gap of unknown size between the two sides of {region}"
+                    found.append(Evidence(Status.CANT_TELL, what))
+                elif abs(gone - allele.size_bp) <= slack:
                     found.append(Evidence(Status.PRESENT, f"{gone:,} bp are gone from {region}"))
                 elif abs(gone) <= slack:
                     found.append(Evidence(Status.ABSENT, f"nothing big is gone from {region}"))
@@ -295,7 +314,7 @@ def check_allele(
 ) -> Evidence:
     """Pick the right check for this kind of allele."""
     if allele.kind == "region deletion":
-        return check_region(allele, flanks[allele.name], matches[allele.name])
+        return check_region(allele, flanks[allele.name], strands, matches[allele.name])
     gene_matches = matches[allele.gene]
     if allele.kind == "unknown":
         return Evidence(
@@ -317,18 +336,20 @@ def protein_changes(ref_dna: str, strands: Strands, gene_matches: GeneMatches) -
     """Describe every protein difference from the reference in one gene.
 
     Returns a list like ["G161D"]. This is what catches mutations that are not
-    in the table. Changes that leave the protein the same are not listed.
+    in the table. Changes that leave the protein the same are not listed. If DNA was
+    added or removed, amino acids are only compared when the reading frame is kept.
     """
     notes = []
     for where, offsets in gene_matches.items():
         dna = strands[where]
         runs = sorted(offsets, key=lambda o: min(offsets[o]))
+        in_frame = all((offset - runs[0]) % 3 == 0 for offset in runs)
         for offset in runs:
             first = -(-min(offsets[offset]) // 3)  # first whole codon covered
             last = (max(offsets[offset]) + WORD) // 3  # one past the last
             old = translate(ref_dna[first * 3 : last * 3])
             new = translate(dna[first * 3 + offset : last * 3 + offset])
-            if len(runs) == 1:
+            if in_frame:
                 notes += [
                     f"{a}{first + n + 1}{b}"
                     for n, (a, b) in enumerate(zip(old, new, strict=False))

@@ -24,11 +24,15 @@ have no source for. People still want to see what changed.
 | NEB 5-alpha: 97.2 kb gone from *mmuP*, and six more changes | Its genome paper | `test_neb_5_alpha_matches_its_genome_paper` |
 | A gap between contigs isn't called a deletion | Our rule | `test_missing_between_contigs_is_not_called_deleted` |
 
-The whole-genome tests need `scripts/fetch_genomes.py` first, so GitHub skips most of them.
+The whole-genome tests need `scripts/fetch_genomes.py` first. On GitHub, the "whole-genomes" job
+does that.
 
 ## Decisions
 - **Made:** "deleted" needs the genes on both sides, on one contig and closer together. Otherwise "not found".
+- **Made:** a stretch missing at the very ends of a file is "not found" too. The chromosome is a circle,
+  but a file that stops early looks the same as one cut open at a deletion.
 - **Made:** "probably broken" means under 90% of the normal length. That's a rule of thumb.
+- **Open:** question 9 in [the plan](../PLAN.md#decisions): a changed copy beside a normal one is hidden.
 - **Open:** three genes where we disagree with the NEB 5-alpha paper. See [LEADS.md](../LEADS.md).
 
 ## Deferred

@@ -146,6 +146,30 @@ def test_a_whole_copy_beside_a_deleted_one_is_cant_tell(look: Look) -> None:
     assert (small["status"], small["why"]) == ("can't tell", "copies of hsdR disagree")
 
 
+def test_two_copies_with_the_same_deletion_agree(look: Look) -> None:
+    mutant = without_codons(12, 42)
+    assert look(mutant + random_dna(3000) + mutant)[0]["status"] == "present"
+
+
+def test_a_whole_copy_and_a_deleted_one_on_one_contig_is_cant_tell(look: Look) -> None:
+    assert look(FULL + random_dna(3000) + without_codons(12, 42))[0]["status"] == "can't tell"
+
+
+@pytest.mark.parametrize("size", [93, 100, 40])
+def test_unreadable_bases_where_the_deletion_would_be_is_cant_tell(look: Look, size: int) -> None:
+    gene = GENES["hsdR"]
+    hidden = genome(hsdR=gene[:33] + "N" * size + gene[42 * 3 :])
+    assert look(hidden)[0]["status"] == "can't tell"
+
+
+def test_a_gap_of_unknown_size_in_a_region_is_cant_tell(look: Look) -> None:
+    """Assemblers write a row of Ns where they don't know how much is missing."""
+    whole = FULL[: START + 400] + "N" * 100 + FULL[START + 500 :]
+    cut = CUT[: START + 100] + "N" * 100 + CUT[START + 100 :]
+    assert look(whole)[1]["status"] == "can't tell"
+    assert look(cut)[1]["status"] == "can't tell"
+
+
 def test_short_reference_keeps_the_edges_of_a_big_deletion(tmp_path: Path) -> None:
     full, short = tmp_path / "full.gb", tmp_path / "short.gb"
     full.write_text(genbank())

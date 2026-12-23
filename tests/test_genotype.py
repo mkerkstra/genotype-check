@@ -8,7 +8,7 @@ import pytest
 
 from genotype_check.__main__ import ALL_GENES, ROOT, analyse, run, survey_genome
 from genotype_check.evidence import find_genes
-from genotype_check.report import Result, parse_label
+from genotype_check.report import Result, parse_label, write_report
 from genotype_check.sequences import read_fasta, reverse_complement, translate
 from tests.fake_genome import GENES, IS2, genbank, genome, insert, random_dna, swap
 
@@ -118,6 +118,54 @@ def test_insertion_split_across_contigs_is_cant_tell(check: Check) -> None:
     full = genome(relA=insert("relA", 85, IS2))
     middle = full.index(GENES["relA"][:255]) + 700
     assert verdict(check(full[:middle], full[middle:]), "relA1") == "CAN'T TELL"
+
+
+RELA1 = insert("relA", 85, IS2)
+GAP = random_dna(3000)
+RELA_NORMAL = GENES["relA"]
+
+
+@pytest.mark.parametrize("flip", [False, True], ids=["forward", "reversed"])
+@pytest.mark.parametrize(
+    ("extra", "expected"),
+    [
+        pytest.param(RELA1, "FOUND", id="two copies with IS2"),
+        pytest.param(RELA_NORMAL, "CAN'T TELL", id="IS2 copy, then a normal one"),
+    ],
+)
+def test_two_copies_on_one_contig(check: Check, flip: bool, extra: str, expected: str) -> None:
+    both = genome(relA=RELA1) + GAP + extra
+    assert verdict(check(reverse_complement(both) if flip else both), "relA1") == expected
+
+
+@pytest.mark.parametrize(
+    "gene",
+    [
+        pytest.param(insert("relA", 85, "N" * 1331), id="all of the extra DNA"),
+        pytest.param(insert("relA", 85, IS2[:300] + "N" * 731 + IS2[1031:]), id="part of it"),
+        pytest.param(insert("relA", 85, "N" * 100), id="a gap of unknown size"),
+        pytest.param(RELA_NORMAL[:250] + "N" * 10 + RELA_NORMAL[260:], id="the spot itself"),
+    ],
+)
+def test_unreadable_insertion_is_cant_tell(check: Check, gene: str) -> None:
+    result = check(genome(relA=gene))
+    assert verdict(result, "relA1") == "CAN'T TELL"
+    assert "unreadable" in why(result, "relA1")
+
+
+def test_an_amino_acid_change_beside_an_insertion_is_listed(check: Check) -> None:
+    """Three extra letters keep the reading frame, so the rest of the protein is comparable."""
+    gene = insert("relA", 85, "GGG", copied=0)
+    at = 402 * 3  # codon 403 here, which is codon 402 of the normal gene
+    old = translate(gene[at : at + 3])
+    codon, new = ("GCT", "A") if old == "W" else ("TGG", "W")
+    result = check(genome(relA=gene[:at] + codon + gene[at + 3 :]))
+    assert f"{old}402{new}" in result["changes"]["relA"]
+
+
+def test_a_report_without_the_survey_says_so(check: Check) -> None:
+    """The web page can copy the report before the survey is done."""
+    assert "Every other gene: NOT COMPARED" in write_report(check(genome()))
 
 
 def test_hsdR17_is_always_cant_tell(check: Check) -> None:
