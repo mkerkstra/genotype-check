@@ -6,7 +6,8 @@ const EXAMPLE_LABEL = "fhuA2 Δ(argF-lacZ)U169 phoA glnV44 Φ80Δ(lacZ)M15 gyrA9
 const WORDS = { // verdict from Python -> what we show, how it looks, and where it sorts
   "CLAIMED, NOT FOUND": ["Not in this genome", "bad", 0],
   "FOUND, NOT ON LABEL": ["Not on the label", "bad", 1],
-  "CONFIRMED": ["Confirmed", "yes", 2],
+  "EXPECTED CHANGE NOT SEEN": ["Expected change not seen", "unsure", 0],
+  "FOUND, ON LABEL": ["Found", "yes", 2],
   "FOUND": ["Found", "yes", 2],
   "CAN'T TELL": ["Can't tell", "dunno", 3],
   "not present": ["Not present", "no", 4],
@@ -16,7 +17,10 @@ const KINDS = { // kind of change from Python -> its heading and its short tag, 
   broken: ["Probably broken", "Probably broken"],
   unclear: ["Can't tell", "Can't tell"],
   altered: ["Altered protein, effect unknown", "Altered"],
+  rna: ["Altered RNA, effect unknown", "Altered RNA"],
 };
+const LEVELS = ["Checked by a person", "Machine-checked", "From a source, not validated", "AI guess"]; // from Python, best first
+const ISSUES = "https://github.com/mkerkstra/genotype-check/issues/new";
 const FIRST = 20; // rows shown in a long group before "Show all"
 
 let file = null, busy = false, engine = "loading", report = "";
@@ -111,13 +115,14 @@ const nameOf = (a) => a.written || a.name; // the label's own spelling, if it's 
 // The one-sentence answer.
 function headline(r, labelled) {
   const named = (verdict) => r.alleles.filter((a) => a.verdict === verdict).map(nameOf);
-  const missing = named("CLAIMED, NOT FOUND"), extra = named("FOUND, NOT ON LABEL");
+  const missing = named("CLAIMED, NOT FOUND"), extra = named("FOUND, NOT ON LABEL"), unseen = named("EXPECTED CHANGE NOT SEEN");
   const be = (names) => `${list(names)} ${names.length === 1 ? "is" : "are"}`;
   if (!labelled) return r.found.length ? `This genome has ${list(r.found)}` : "None of the checked mutations found";
   if (missing.length && extra.length) return `${be(missing)} on the label, but not in this genome. ${be(extra)} in the genome, but not on the label.`;
   if (missing.length) return `${be(missing)} on the label, but not in this genome`;
   if (extra.length) return `${be(extra)} in this genome, but not on the label`;
-  if (named("CONFIRMED").length) return "Every name we could check matches the label";
+  if (unseen.length) return `We didn't see the change we'd expect for ${list(unseen)}. The label may be wrong, or our definition may be.`;
+  if (named("FOUND, ON LABEL").length) return "Every name we could check matches the label";
   return "We couldn't confirm any name on this label";
 }
 
@@ -125,29 +130,41 @@ function showLabel(r, skipped, labelled) {
   $("headline").textContent = headline(r, labelled);
   const claimed = r.alleles.filter((a) => a.claimed);
   const tally = (verdict, words) => [claimed.filter((a) => a.verdict === verdict).length, words];
-  const parts = [tally("CONFIRMED", "confirmed"), tally("CLAIMED, NOT FOUND", "not there"), tally("CAN'T TELL", "can't tell"), [skipped.length, "not checked"]];
+  const parts = [tally("FOUND, ON LABEL", "found"), tally("CLAIMED, NOT FOUND", "not there"), tally("EXPECTED CHANGE NOT SEEN", "not seen"), tally("CAN'T TELL", "can't tell"), [skipped.length, "not checked"]];
   $("counts").textContent = labelled
     ? `Of ${count(claimed.length + skipped.length, "name")} on the label: ${parts.filter(([n]) => n).map(([n, words]) => `${n} ${words}`).join(", ")}.`
     : "No label given, so there was nothing to compare it with.";
 
   const alleles = r.alleles.toSorted((a, b) => WORDS[a.verdict][2] - WORDS[b.verdict][2]);
   $("alleles").replaceChildren(...alleles.map((a) => {
-    const [words, look] = WORDS[a.verdict];
+    const [words, usual] = WORDS[a.verdict];
+    const look = usual === "bad" && !a.solid ? "unsure" : usual;
     const notes = r.changes[a.gene]; // big deletions have no single gene to list
-    return el("details", { className: `row ${look}`, open: look === "bad" },
-      el("summary", {}, el("b", { className: "gene", textContent: nameOf(a) }), el("span", { className: `verdict ${look}`, textContent: words })),
+    return el("details", { className: `row ${look}`, open: look === "bad" || look === "unsure" },
+      el("summary", {}, el("b", { className: "gene", textContent: nameOf(a) }), el("span", { className: `verdict ${look}`, textContent: words }), el("span", { className: "sub level" }, el("span", { className: a.source ? "" : "guess", textContent: a.confidence }))),
       el("dl", { className: "body" },
         fact("What we saw", a.why),
+        fact("What we think the name means", a.written && a.written !== a.name ? `${a.definition}. Our table calls it ${a.name}.` : `${a.definition}.`),
+        fact("How sure we are of that", a.confidence, el("ul", { className: "checks" }, ...a.checks.map((c) => el("li", { textContent: `${c.done ? "Done" : "Not done"}: ${c.what}` })))),
         ...(notes ? [fact(`Protein changes in ${a.gene}`, notes.join("; ") || "None")] : []),
         fact("What the mutation does", a.effect),
-        fact("Source", el("a", { href: a.url, target: "_blank", rel: "noopener noreferrer", textContent: a.source }))));
+        fact("Source", a.source ? el("a", { href: a.url, target: "_blank", rel: "noopener noreferrer", textContent: a.source }) : "None. An AI worked this out, and it may be wrong."),
+        fact("Is this wrong?", correction(a))));
   }));
   $("skipped").hidden = !skipped.length;
   $("skipped").open = false;
   $("skipped").querySelector("h3").textContent = `${count(skipped.length, "name")} we can't check`;
   $("skipped").querySelector(".sub").textContent = skipped.join(", ");
-  const pending = r.alleles.filter((a) => !a.checked_by).map((a) => a.name);
-  $("review").textContent = pending.length ? `Early version: no one has checked these entries against the original papers yet: ${pending.join(", ")}.` : "";
+  const levels = LEVELS.map((level) => [r.alleles.filter((a) => a.confidence === level).length, level]);
+  $("review").textContent = `How sure we are of what these ${r.alleles.length} names mean: ${levels.map(([n, level]) => `${level}: ${n}`).join(". ")}.`;
+}
+
+// A link to a public form, filled in with our entry only. Nothing about the genome or label goes in.
+function correction(a) {
+  const body = [`**Name:** ${a.name}`, `**What the tool thinks it means:** ${a.definition}`, `**How sure it is:** ${a.confidence}`, `**Source:** ${a.source || "none"}`, "",
+    "**What's wrong, and how do you know?** A paper or link helps most.", "", "", "This page is public, so please don't paste unpublished DNA."].join("\n");
+  const href = `${ISSUES}?${new URLSearchParams({ title: `Wrong entry: ${a.name}`, body })}`;
+  return el("span", {}, el("a", { href, target: "_blank", rel: "noopener noreferrer", textContent: "Tell us the right answer" }), " on GitHub. The form is public. It gets our entry, not your genome or label.");
 }
 
 // What we can say about label names outside our table. It gets better once every gene is compared.
@@ -208,8 +225,8 @@ function showGenes() {
   $("warning").textContent = s.warning;
   $("find").value = "";
   find();
-  $("groups").replaceChildren(...(s.changes.length ? Object.keys(KINDS).map(group) : [el("p", { textContent: "No protein changes in any gene we can compare." })]));
-  $("totals").textContent = `${s.surveyed.toLocaleString("en")} genes compared with MG1655: ${s.identical.toLocaleString("en")} are identical, and ${s.silent.toLocaleString("en")} differ in DNA but make the same protein. ${s.skipped} repeated genes can't be told apart, so they weren't compared.`;
+  $("groups").replaceChildren(...(s.changes.length ? Object.keys(KINDS).map(group) : [el("p", { textContent: "No protein or RNA changes in any gene we can compare." })]));
+  $("totals").textContent = `${s.surveyed.toLocaleString("en")} genes compared with MG1655: ${s.identical.toLocaleString("en")} are identical, and ${s.silent.toLocaleString("en")} differ in DNA but make the same protein. ${s.skipped} repeated genes can't be told apart, so they weren't compared. Of ${s.rna_surveyed} RNA genes, ${s.rna_identical} are identical and ${s.rna_unplaced} couldn't be placed.`;
 }
 function genesMessage(main, more, button, action) {
   const b = el("button", { type: "button", className: "plain", textContent: button });
@@ -231,15 +248,16 @@ function find() {
     notes.push({
       identical: `${exact} is identical to MG1655.`,
       silent: `${exact} differs in DNA, but makes the same protein as in MG1655.`,
+      unplaced: `${exact} is an RNA gene, and we couldn't find the DNA on both sides of it. It may be deleted, or the assembly may break there.`,
       skipped: `${exact} is a repeated gene whose copies can't be told apart, so it wasn't compared.`,
     }[survey.unchanged[exact]]);
   } else if (same.length) {
-    const compared = same.filter((g) => survey.unchanged[g] !== "skipped");
-    if (compared.length) notes.push(`No protein change in ${compared.length > 8 ? `${compared.slice(0, 8).join(", ")} and ${compared.length - 8} more` : list(compared)}.`);
-    if (compared.length < same.length) notes.push(`Not compared: ${count(same.length - compared.length, "repeated gene")}.`);
+    const compared = same.filter((g) => !["skipped", "unplaced"].includes(survey.unchanged[g]));
+    if (compared.length) notes.push(`No protein or RNA change in ${compared.length > 8 ? `${compared.slice(0, 8).join(", ")} and ${compared.length - 8} more` : list(compared)}.`);
+    if (compared.length < same.length) notes.push(`Not compared: ${count(same.length - compared.length, "gene")} we can't tell apart or place.`);
   }
   if (hits.length) notes.unshift(`${count(hits.length, "change")} found.`);
-  $("matchNote").textContent = notes.join(" ") || "No gene by that name in our list. It leaves out RNA genes and pseudogenes, and uses MG1655's current names.";
+  $("matchNote").textContent = notes.join(" ") || "No gene by that name in our list. It leaves out pseudogenes, and uses MG1655's current names.";
   $("matchList").replaceChildren(...hits.map((c) => changeRow(c, KINDS[c.kind][1], true)));
 }
 

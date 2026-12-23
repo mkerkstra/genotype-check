@@ -9,7 +9,7 @@ need plain text. Two hand-kept copies would drift apart.
 ## What it does
 - Turns `docs/PLAN.md` into `plan.html` each time the site is built.
 - Draws the stages as tubes: full is done, part full is now, empty is later. Words say the same.
-- Counts the rows a person has checked, from `alleles.csv` and `candidates.csv`.
+- Shows how sure we are of each name, from `alleles.csv`.
 - Draws the plan's diagrams itself, and moves only once, unless the reader asked for less motion.
 
 ## What it doesn't do

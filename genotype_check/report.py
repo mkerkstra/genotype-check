@@ -3,9 +3,16 @@
 import re
 from typing import TypedDict
 
-from .alleles import Allele
+from .alleles import Allele, Confidence, checks, confidence, describe
 from .evidence import Evidence, Status
 from .survey import Survey
+
+
+class Check(TypedDict):
+    """One thing we have, or haven't, checked about a row of the table."""
+
+    done: bool
+    what: str
 
 
 class AlleleResult(TypedDict):
@@ -22,6 +29,10 @@ class AlleleResult(TypedDict):
     source: str
     url: str
     checked_by: str
+    definition: str  # the change we think this name means
+    confidence: str  # how sure we are of that, from alleles.confidence
+    solid: bool  # sure enough to say the label is wrong
+    checks: list[Check]
 
 
 class LabelGene(TypedDict):
@@ -76,14 +87,23 @@ def match_label(names: list[str], alleles: list[Allele]) -> dict[str, str]:
     return found
 
 
-def verdict(status: Status, claimed: bool | None) -> str:
-    """Combine what we saw with what the label says. claimed is None with no label."""
+SOLID = (Confidence.PERSON, Confidence.MACHINE)
+
+
+def verdict(status: Status, claimed: bool | None, solid: bool = True) -> str:
+    """Combine what we saw with what the label says. claimed is None with no label.
+
+    If we aren't sure what the name means (solid is False), a change we didn't see may be our
+    mistake, so we don't say that the label is wrong.
+    """
     if status == Status.CANT_TELL:
         return "CAN'T TELL"
     if claimed is None:
         return "FOUND" if status == Status.PRESENT else "not present"
     if claimed:
-        return "CONFIRMED" if status == Status.PRESENT else "CLAIMED, NOT FOUND"
+        if status == Status.PRESENT:
+            return "FOUND, ON LABEL"
+        return "CLAIMED, NOT FOUND" if solid else "EXPECTED CHANGE NOT SEEN"
     return "FOUND, NOT ON LABEL" if status == Status.PRESENT else "not present"
 
 
@@ -114,7 +134,9 @@ def build_result(
                 "gene": a.gene,
                 "status": evidence[a.name].status,
                 "verdict": verdict(
-                    evidence[a.name].status, None if claimed is None else a.name in on_label
+                    evidence[a.name].status,
+                    None if claimed is None else a.name in on_label,
+                    confidence(a) in SOLID,
                 ),
                 "claimed": a.name in on_label,
                 "why": evidence[a.name].reason,
@@ -122,6 +144,10 @@ def build_result(
                 "source": a.source,
                 "url": a.url,
                 "checked_by": a.checked_by,
+                "definition": describe(a),
+                "confidence": confidence(a),
+                "solid": confidence(a) in SOLID,
+                "checks": [Check(done=done, what=what) for done, what in checks(a)],
             }
             for a in alleles
         ],
@@ -176,11 +202,17 @@ def _write_survey(survey: Survey) -> list[str]:
         f"{survey['silent']:,} changed without affecting the protein. "
         f"{survey['skipped']:,} repeated genes can't be told apart."
     )
+    if survey["rna_surveyed"]:
+        lines.append(
+            f"  {survey['rna_surveyed']:,} RNA genes: {survey['rna_identical']:,} identical, "
+            f"{survey['rna_unplaced']:,} we couldn't place."
+        )
     titles = {
         "lost": "Lost",
         "broken": "Probably broken",
         "unclear": "Can't tell",
         "altered": "Altered protein (effect unknown)",
+        "rna": "Altered RNA (effect unknown)",
     }
     for kind, title in titles.items():
         changes = [c for c in survey["changes"] if c["kind"] == kind]
@@ -197,7 +229,10 @@ def write_report(result: Result) -> str:
         lines += [f"{a['written'] or a['name']:8} {a['verdict']}", f"         why:    {a['why']}"]
         if a["status"] != Status.ABSENT:
             lines.append(f"         effect: {a['effect']}")
-        lines += [f"         source: {a['source']}  {a['url']}", ""]
+        lines.append(f"         our definition: {a['definition']}")
+        lines.append(f"         how sure we are of it: {a['confidence']}")
+        lines += [f"           {'yes' if c['done'] else 'NO '} {c['what']}" for c in a["checks"]]
+        lines += [f"         source: {a['source'] or 'none'}  {a['url']}".rstrip(), ""]
     lines.append("All protein differences from the reference in these genes:")
     lines += [
         f"  {gene}: {'; '.join(notes) or 'none'}" for gene, notes in result["changes"].items()
@@ -218,10 +253,8 @@ def write_report(result: Result) -> str:
         lines += _write_survey(result["survey"])
     else:
         lines += ["", "Every other gene: NOT COMPARED in this report."]
-    unchecked = [a["name"] for a in result["alleles"] if not a["checked_by"]]
-    if unchecked:
-        lines += [
-            "",
-            "Table rows no person has checked against the paper yet: " + ", ".join(unchecked),
-        ]
+    lines += ["", "How sure we are of what each name means:"]
+    for level in Confidence:
+        names = [a["name"] for a in result["alleles"] if a["confidence"] == level]
+        lines.append(f"  {level}: {', '.join(names) or 'none'}")
     return "\n".join(lines)

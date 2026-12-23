@@ -1,4 +1,4 @@
-"""Download the papers that candidates.csv quotes, as plain text, into data/papers/.
+"""Download the papers that alleles.csv quotes, as plain text, into data/papers/.
 
 Only takes papers under the CC BY license, which allows reuse with credit, and only through
 Europe PMC's public API. The text stays out of Git. Credits are in docs/SOURCES.md.
@@ -32,8 +32,8 @@ def is_cc_by(xml: str) -> bool:
 def main() -> None:
     """Fetch each paper we don't have yet, and refuse any that isn't CC BY."""
     PAPERS.mkdir(parents=True, exist_ok=True)
-    with (ROOT / "candidates.csv").open(newline="", encoding="utf-8") as f:
-        files = sorted({r["text_file"] for r in csv.DictReader(f)})
+    with (ROOT / "alleles.csv").open(newline="", encoding="utf-8") as f:
+        files = sorted({r["text_file"] for r in csv.DictReader(f)} - {""})
     for name in files:
         if (PAPERS / name).exists():
             print(f"{name}: already here")

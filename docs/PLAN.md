@@ -12,9 +12,9 @@
 maintain the tool that tells them.
 
 **Where we are:** stage 2 of 4. The tool works and is [live](https://genotype-check.vercel.app).
-What's missing is people: no one has checked the allele table against the original papers.
+It covers eight names, and says how sure it is of each. No person has checked any of them yet.
 
-**Next step:** a biologist checks the five live rows and the three proposed ones.
+**Next step:** put it in front of biologists, and fix what they correct.
 
 ## Stages (draft)
 
@@ -43,9 +43,9 @@ flowchart LR
 | 3. Useful to the lab | It covers the named alleles on most of our labels. A person can check a batch in one go |
 | 4. Full version | To be decided after stage 3, from what the lab asks for |
 
-**Why this order:** more alleles or more strains would only spread wrong answers faster if the table
-is wrong. So trust comes before size. Stage 3 waits for real use, because we'd otherwise be guessing
-which alleles the lab needs.
+**Why this order:** we show best answers early, clearly labeled, because people correct what they can
+see. But a name only counts as trusted once a person has checked it. Stage 3 waits for real use,
+because we'd otherwise be guessing which alleles the lab needs.
 
 Don't start a stage 3 feature while stage 2 is open, unless a person decides to.
 
@@ -55,7 +55,8 @@ Don't start a stage 3 feature while stage 2 is open, unless a person decides to.
 |---|---|---|
 | Check the label's named alleles | Live | [001](specs/001-label-check.md) |
 | Compare every gene with MG1655 | Live | [002](specs/002-gene-survey.md) |
-| Named deletions | Built. Waiting for a person to approve the rows that use it | [003](specs/003-deletions.md) |
+| Named deletions | Live | [003](specs/003-deletions.md) |
+| Say how sure we are of each name | Live | [006](specs/006-how-sure-we-are.md) |
 | Read a label from a photo | Live | None yet, see [Deferred](#deferred) |
 | Start from raw reads | Draft. Nothing built | [004](specs/004-raw-reads.md) |
 | Show this plan as a designed page | Live | [005](specs/005-plan-page.md) |
@@ -84,7 +85,7 @@ Only people can supply the ones marked MISSING.
 
 | We depend on | If it goes wrong |
 |---|---|
-| A person to check rows | AI proposes rows faster than anyone can check them. The page says which are unchecked |
+| A person to check rows | AI adds rows faster than anyone can check them. Each one says how sure we are |
 | MG1655 (NC_000913.3) as the reference | Every codon number is tied to this version. Changing it means rechecking every row |
 | Pyodide and Tesseract, from jsDelivr | If it's down, the page can't check anything. The command line still works |
 | Vercel's free plan | The repo must stay public for everyone's commits to publish |
@@ -96,31 +97,32 @@ Only people can supply the ones marked MISSING.
 | # | Question | Who | What it blocks |
 |---|---|---|---|
 | 1 | Are these the right stages, in the right order, with the right finish lines? | Owner | What we work on next |
-| 2 | Are the five live rows right? | Biologist | Stage 2 |
-| 3 | Is hsdR17 the same change in every strain, or only in XL1-Blue? | Biologist | Approving that row |
-| 4 | Do all the listed spellings of M15 mean the same deletion? | Biologist | Approving that row |
-| 5 | Is `Δ(argF-lacZ)U169` the same as the paper's `Δ(argF-lac)169`? | Biologist | Approving that row |
+| 2 | Are the eight rows right? | Biologist | Stage 2 |
+| 3 | Is hsdR17 the same change in every strain, or only in XL1-Blue? | Biologist | Trusting that row |
+| 4 | Do all the listed spellings of M15 mean the same deletion? | Biologist | Trusting that row |
+| 5 | Is `Δ(argF-lacZ)U169` the same as the paper's `Δ(argF-lac)169`? | Biologist | Trusting that row |
 | 6 | One copy deleted, one whole: is "can't tell" right? It affects XL1-Blue | Biologist | Nothing. It's the safe answer for now |
 | 7 | How many people will use this, on how many strains? | Lab | Stage 3 |
 | 8 | Does the lab get assembled genomes, or raw reads? | Lab | [Spec 004](specs/004-raw-reads.md) |
 | 9 | If a gene has a normal copy and a changed one, should "Every gene" show the change? Today it counts as identical | Biologist | Nothing |
-| 10 | Can a row go live before a person has checked it, if it's clearly marked? The five live rows already did | Owner | How fast the table can grow |
+| 10 | Is glnV44 really letter 35 of the tRNA, in either identical copy? An AI worked it out | Biologist | Trusting that row |
 
 ### Proposed: covering more names with less reading
 
-Two AI reviews in December 2026 suggested ways to grow the table faster. **None of this is agreed or
-built.** It's in the order we'd do it.
+Names now go live before a person checks them, and [say how sure we are](specs/006-how-sure-we-are.md).
+These would help the table grow and earn trust faster. **None of them are built.** They're in the
+order we'd do them.
 
 | Idea | What it saves | The catch |
 |---|---|---|
 | **1. A review card for each proposed row:** the paper's own words, the codon check, and which published genomes have the change | A person answers yes or no, without hunting through the paper | A genome that has the change supports a row, but doesn't prove it. Published strains don't always match their labels: NEB 5-alpha lists relA1 and doesn't have it |
-| **2. Say more about names we have no row for:** "phoA is changed" or "phoA is identical to MG1655" | Useful for most labels, with no table at all | It can't say which allele it is. RNA genes such as glnV aren't compared, and `thi-1` doesn't name one gene |
+| **2. Say more about names we have no row for:** "phoA is changed" or "phoA is identical to MG1655" | Useful for most labels, with no table at all | It can't say which allele it is, and `thi-1` doesn't name one gene |
 | **3. Compare more published K-12 genomes** to find which change goes with which name | Finds leads for [LEADS.md](LEADS.md) | Related strains share many changes by descent, so sharing isn't proof |
 | **4. Search open papers in bulk** for new rows | More rows to review | Only worth it once reviewing is quick. People are the bottleneck |
 
-We'd keep one rule: **a person approves what a name means.** Several AI models agreeing isn't
-evidence, because they learned from the same papers. The number to improve is approved rows per hour
-of a biologist's time.
+We keep one rule: **a name never looks surer than it is.** Several AI models agreeing isn't evidence,
+because they learned from the same papers. The numbers to improve are names covered, and names a
+person has checked per hour of their time.
 
 ### Who decides
 
@@ -128,16 +130,16 @@ People decide biology, sources, wording, design, privacy, data format, new depen
 gets published. The agent decides how the code is built, inside a plan someone approved. The full
 list is in [AGENTS.md](../AGENTS.md).
 
-For example, this is the only way an allele gets into the table:
+For example, this is how a name earns more trust:
 
 ```mermaid
 flowchart LR
-    A["AI finds the exact change<br/>in an open paper"] --> B["candidates.csv,<br/>with the paper's own words"]
-    B --> C{"Code: is the quote real,<br/>and do the numbers fit?"}
-    C -- No --> X["Rejected"]
-    C -- Yes --> D{"Person: does the paper tie<br/>this name to this change?"}
-    D -- No --> X
-    D -- Yes --> E["alleles.csv,<br/>with their initials"]
+    A["Live as an AI guess,<br/>or from a source"] --> C{"Code: is the quote real,<br/>and does a genome have it?"}
+    C -- No --> W["Keeps its<br/>lower label"]
+    C -- Yes --> B["Machine-checked"]
+    B --> D{"Person: does the paper tie<br/>this name to this change?"}
+    D -- No --> X["Fixed or removed"]
+    D -- Yes --> E["Checked by a person,<br/>with their initials"]
 ```
 
 ### Made
@@ -155,13 +157,13 @@ Work we know about and chose not to do yet. **Nothing gets dropped without a lin
 | Testing the "not K-12" warning on the web page | Only tested in code | A non-K-12 genome that's fine to use |
 | A record in each report of the file, the table version, the tool version and the date | It changes what the report says, so it needs a spec and an OK | The owner's OK. Worth doing before the table changes |
 | Automatic tests of the web page itself | It needs a new dependency that drives a browser | The owner's OK |
-| fhuA2, phoA8, thi-1 and glnV44 | No open source with the exact change, or a kind the table can't hold | [LEADS.md](LEADS.md) has the state of each |
+| fhuA2, phoA8 and thi-1 | No exact change yet, not even a good guess | [LEADS.md](LEADS.md) has the state of each |
 | Alleles MG1655 itself carries, such as rph-1 | The table assumes the reference is normal | A person deciding how to show it |
 | Three genes where we disagree with the NEB 5-alpha paper | The paper may use another version of the reference | Someone to compare the versions |
-| One *lacZ* change can show under two names, `Δ(argF-lacZ)U169` and `Φ80Δ(lacZ)M15` | Both names contain *lacZ*, and we can't tell which one it belongs to | Approving those two rows |
-| A saved test of deletions on real genomes | The rows aren't approved, so it was run by hand | Approving the rows |
+| What a changed RNA letter does | We only say which letter changed | Someone asking for it |
+| Corrections without a GitHub account | The form is on GitHub, so nothing new to run | People saying it stops them |
 | Collecting ECGRC records in bulk | Its site shows no reuse terms | A reply from contact@ecgrc.net |
-| Fixing misread photos of the other spellings in `other_names` | It only corrects main names | Approving a row that has them |
+| Fixing misread photos of the other spellings in `other_names` | It only corrects main names | Someone hitting it with a real label |
 | A spec for label photos | Small and working | The next change to it |
 | Raw reads, plasmids, F factor, and DNA between genes | Outside the first version | Stage 4 |
 
@@ -169,7 +171,7 @@ Work we know about and chose not to do yet. **Nothing gets dropped without a lin
 
 | Risk | What we do about it |
 |---|---|
-| A wrong row gives a confident wrong answer | Machine check, then a person, then initials |
+| A wrong row gives a wrong answer | Each name says how sure we are. If we aren't, it never says that the label is wrong. Anyone can send a correction |
 | "Can't tell" gets read as "absent" | The page explains it. Tests check that unclear evidence never says "absent" |
 | The published genome isn't the tube in the freezer | Stage 2 needs our own strains |
 | Nobody can maintain it without AI | Plain code, [HOW_IT_WORKS.md](HOW_IT_WORKS.md), and an agent told to teach |

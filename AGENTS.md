@@ -23,7 +23,7 @@ which also runs in the browser at https://genotype-check.vercel.app.
 - Words people read: the page, the report, the verdicts.
 - Design: what the page shows first, or how you move around it.
 - Privacy: anything that would send a genome or photo off the user's computer.
-- Data format: the columns of `alleles.csv` or `candidates.csv`.
+- Data format: the columns of `alleles.csv`.
 - A new dependency: say what it does, who maintains it, and what we'd write instead.
   Add it with `uv add`, never `pip install`.
 - Commits, pushes and merges. `main` is the live site.
@@ -47,9 +47,13 @@ specific question. Also stop and ask if you've tried three times and it still do
   Waiting for my answer isn't deferring.
 
 # Rules for this project
-- Code decides the genotype, never an AI model. Every effect shown comes from `alleles.csv`, with its source.
+- Code decides the genotype, never an AI model. Every effect shown comes from `alleles.csv`, with
+  its source, or marked as an AI guess.
 - Missing or unclear evidence is "can't tell", never "absent".
-- Never edit `alleles.csv` from memory. Propose rows in `candidates.csv`, following `docs/BUILDING_THE_TABLE.md`.
+- Rows may go live before a person checks them, but never look surer than they are. Follow
+  `docs/BUILDING_THE_TABLE.md`. If you wrote a row from what you know, leave `source` empty: that
+  makes it an "AI guess". Never add a source you didn't read.
+- Unclear DNA is never a guess. Guessing is for what a name means, not for what the genome shows.
 - Never fill in `checked_by`. Only a person who has read the source does that.
 - The survey describes changes. It never gives them an allele name.
 - Codon numbers count the start Met as 1. Papers often don't.

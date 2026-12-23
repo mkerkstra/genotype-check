@@ -7,7 +7,12 @@
 | Look only at the genes in the table. *Changed later: see the survey, below* | Small enough to read and check by hand | Comparing the whole genome |
 | Check every row against MG1655 | Papers number codons differently; catches off-by-one | Trusting the table |
 | Keep `hsdR17` with no definition | Honest about the gap, and still shows any *hsdR* change | Leaving it out, or guessing |
-| AI proposes rows, a person approves | One wrong row gives confident wrong answers | Letting AI fill in the table |
+| AI proposes rows, a person approves. *Changed later: see provisional rows, below* | One wrong row gives confident wrong answers | Letting AI fill in the table |
+| Let rows go live before a person checks them, and say how sure we are of each | A visible guess gets corrected; a missing name gets silence. People were the bottleneck | Waiting for a person, or showing every row as equally true |
+| Work out how sure we are from what was checked | Nobody can type in a better label than the row has earned | A column someone fills in, or a percentage we have no data for |
+| Don't call a label wrong over a definition we haven't validated | Someone could throw out a good strain because of our mistake | One wording for every missing change |
+| Find an RNA gene by the DNA on both sides of it | Most tRNAs have identical copies, so the gene alone can't tell you which one you found | Leaving RNA genes out, as we did at first |
+| Count a named RNA change in any identical copy | The copies do the same job, and NEB 5-alpha's change is in glnX, not glnV | Looking only in the gene the name mentions |
 | Run the check in the browser | Unpublished genomes stay on the user's computer, and there's no server to run | Uploading to a server |
 | Load Pyodide from a public CDN (jsDelivr) | Nothing extra to host; version is pinned | Bundling it. Downside: the page needs that CDN to be up |
 | uv, Ruff, mypy and pytest for development | Widely used, and one command runs them all | More tools, or none. The tool itself still needs only Python |

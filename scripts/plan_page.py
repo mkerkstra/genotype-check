@@ -5,12 +5,13 @@ built, so the page can't fall behind. It understands the parts of Markdown and M
 PLAN.md uses, and stops with a message if it meets something else.
 """
 
-import csv
 import html
 import re
 import textwrap
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from genotype_check.alleles import Confidence, confidence, load_alleles
 
 GITHUB = "https://github.com/mkerkstra/genotype-check/blob/main/"
 FOLDED = ("What's built", "Risks", "Keeping this current")  # closed until clicked
@@ -207,25 +208,17 @@ def wrap(label: str) -> list[str]:
     return [first] * bool(first) + textwrap.wrap(rest.replace("<br/>", " "), 16)
 
 
-def checked_rows(root: Path) -> str:
-    """Show which rows a person has checked, straight from the tables."""
-    with (root / "alleles.csv").open(newline="", encoding="utf-8") as f:
-        live = {r["allele"]: bool(r["checked_by"].strip()) for r in csv.DictReader(f)}
-    with (root / "candidates.csv").open(newline="", encoding="utf-8") as f:
-        waiting = [r["allele"] for r in csv.DictReader(f)]
+def sure_of(root: Path) -> str:
+    """Show how sure we are of each name, straight from the table."""
+    alleles = load_alleles(root / "alleles.csv")
     wells = [
-        f'<li class="{"yes" if done else "no"}"><b>{html.escape(name)}</b> '
-        f"{'Checked' if done else 'Not checked'}"
-        f"{', change proposed' if name in waiting else ''}</li>"
-        for name, done in live.items()
+        f'<li class="{"yes" if a.checked_by else "no"}"><b>{html.escape(a.name)}</b> '
+        f"{confidence(a)}</li>"
+        for a in alleles
     ]
-    wells += [
-        f'<li class="new"><b>{html.escape(name)}</b> Proposed</li>'
-        for name in waiting
-        if name not in live
-    ]
+    checked = sum(confidence(a) == Confidence.PERSON for a in alleles)
     return (
-        f'<div class="checked"><h3>{sum(live.values())} of {len(live)} live rows checked by a '
+        f'<div class="checked"><h3>{checked} of {len(alleles)} names checked by a '
         f'person</h3><ul class="wells">{"".join(wells)}</ul></div>'
     )
 
@@ -246,7 +239,7 @@ def blocks(lines: list[str], root: Path) -> str:
             end = lines.index("```", i + 1)
             d = read_diagram(lines[i + 1 : end])
             stages = "now" in d.kinds.values()
-            out.append(rack(d) + checked_rows(root) if stages else flow(d))
+            out.append(rack(d) + sure_of(root) if stages else flow(d))
             i = end + 1
             continue
         if line.startswith("### "):

@@ -12,7 +12,7 @@ checking by hand means knowing which base to look at in each gene.
 
 | | In the genome | Not in the genome | Unclear |
 |---|---|---|---|
-| **On the label** | CONFIRMED | CLAIMED, NOT FOUND | CAN'T TELL |
+| **On the label** | FOUND, ON LABEL | CLAIMED, NOT FOUND, or EXPECTED CHANGE NOT SEEN if we [aren't sure](006-how-sure-we-are.md) what the name means | CAN'T TELL |
 | **Not on the label** | FOUND, NOT ON LABEL | Not shown as a problem | CAN'T TELL |
 
 - Another change at the same spot doesn't count as the allele.
@@ -37,8 +37,8 @@ checking by hand means knowing which base to look at in each gene.
 | A table that's off by one is refused | Our rule | `test_off_by_one_table_is_refused` |
 
 ## Decisions
-- **Made:** names come only from a table with sources, because they can't be worked out from DNA.
-- **Open:** are the five rows right? A biologist needs to check each one against its paper.
+- **Made:** names come only from the table. A row without a source is marked as an AI guess.
+- **Open:** are the rows right? A biologist needs to check each one against its paper.
 
 ## Deferred
 See [the plan](../PLAN.md#deferred).

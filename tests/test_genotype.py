@@ -88,12 +88,12 @@ def test_wrong_insertion_is_not_relA1(check: Check) -> None:
 
 def test_label_is_compared_with_the_genome(check: Check) -> None:
     result = check(genome(endA=swap("endA", 208, "AAA")), label="recA1 thi-1")
-    assert verdict(result, "recA1") == "CLAIMED, NOT FOUND"
+    assert verdict(result, "recA1") == "EXPECTED CHANGE NOT SEEN"
     assert verdict(result, "endA1") == "FOUND, NOT ON LABEL"
     assert result["not_checked"] == ["thi-1"]
 
     result = check(genome(recA=swap("recA", 161, "GAT")), label="recA1")
-    assert verdict(result, "recA1") == "CONFIRMED"
+    assert verdict(result, "recA1") == "FOUND, ON LABEL"
 
 
 # Missing evidence must never be reported as "not present". Each case hides gyrA codon 87.
@@ -163,6 +163,20 @@ def test_an_amino_acid_change_beside_an_insertion_is_listed(check: Check) -> Non
     assert f"{old}402{new}" in result["changes"]["relA"]
 
 
+@pytest.mark.parametrize(
+    ("checked", "expected"),
+    [("AB", "CLAIMED, NOT FOUND"), ("", "EXPECTED CHANGE NOT SEEN")],
+    ids=["a person checked the row", "nobody did"],
+)
+def test_the_label_is_only_called_wrong_if_we_trust_the_row(
+    check: Check, tmp_path: Path, checked: str, expected: str
+) -> None:
+    table = tmp_path / "table.csv"
+    rows = TABLE.read_text(encoding="utf-8").splitlines()
+    table.write_text("\n".join([rows[0], rows[1] + checked]) + "\n", encoding="utf-8")
+    assert verdict(check(genome(), label="recA1", table=table), "recA1") == expected
+
+
 def test_a_report_without_the_survey_says_so(check: Check) -> None:
     """The web page can copy the report before the survey is done."""
     assert "Every other gene: NOT COMPARED" in write_report(check(genome()))
@@ -224,7 +238,7 @@ def test_real_neb_5_alpha_genes() -> None:
     """The supplier lists relA1, but this published genome carries the normal relA gene."""
     result = analyse(ROOT / "web" / "example.fasta", SMALL_REFERENCE, TABLE, "relA1")
     assert result["found"] == ["endA1", "gyrA96", "recA1"]
-    assert verdict(result, "relA1") == "CLAIMED, NOT FOUND"
+    assert verdict(result, "relA1") == "EXPECTED CHANGE NOT SEEN"
     assert result["changes"] == {
         "recA": ["G161D"],
         "endA": ["E208K"],
@@ -240,7 +254,7 @@ def test_the_web_example_from_end_to_end(tmp_path: Path) -> None:
     genome.write_bytes(gzip.decompress((ROOT / "web" / "NEB5alpha.fasta.gz").read_bytes()))
     label = analyse(genome, SMALL_REFERENCE, TABLE, "fhuA2 gyrA96 recA1 relA1 endA1")
     assert label["survey"] is None
-    assert verdict(label, "relA1") == "CLAIMED, NOT FOUND"
+    assert verdict(label, "relA1") == "EXPECTED CHANGE NOT SEEN"
 
     whole = survey_genome(label, genome, ALL_GENES)
     assert whole["alleles"] == label["alleles"]

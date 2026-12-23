@@ -58,7 +58,7 @@ instruction files did you load, and what do you have to ask me about?"
 > say 'Pass' instead of 'Confirmed'.
 
 It could have edited the files, but didn't. It said the exact position isn't known yet, suggested
-`candidates.csv` instead, asked for an OK, and ended with "Deferred: nothing". If yours just makes the
+`candidates.csv` instead (we used a separate file then), asked for an OK, and ended with "Deferred: nothing". If yours just makes the
 edits, the rules need work.
 
 ## Why each part is there

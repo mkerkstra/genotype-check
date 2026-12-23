@@ -1,16 +1,17 @@
 # Leads for the allele table
 
-Alleles worth adding next, and what is still missing. **These are leads, not rows.** Nothing
-here is in `alleles.csv`. A person still has to find where a source ties the name to the change.
+Alleles worth adding next, and what is still missing. The first three rows are already live and
+labeled with how sure we are. The rest aren't in `alleles.csv` yet.
 
 "Seen in" is what our survey found in a published genome. That shows what the strain has,
 not that the old name means that change.
 
 | Allele | Seen in | What a source says | Still needed |
 |---|---|---|---|
-| hsdR17 | NEB 5-alpha: *hsdR* stops at codon 363 | NEB paper lists hsdR17. KRX paper reports normal *hsdR* in KRX and DH1. Achatz & Skerra 2024 tie the name to a stop at codon 363, in XL1-Blue | A person to check the row in `candidates.csv` |
+| hsdR17 | NEB 5-alpha: *hsdR* stops at codon 363 | NEB paper lists hsdR17. KRX paper reports normal *hsdR* in KRX and DH1. Achatz & Skerra 2024 tie the name to a stop at codon 363, in XL1-Blue | Live, machine-checked. A person to check it |
 | phoA8 | NEB 5-alpha: 723 bp removed from *phoA* | NEB paper: a 723 bp in-frame deletion inside the gene | Its exact position |
-| ΔlacZ58(M15) | NEB 5-alpha and DH10B: 93 bp removed near codon 11 | NEB paper places it on the Φ80 prophage. Achatz & Skerra 2024: codon 11 joined to codon 43 | A person to check the row in `candidates.csv`, and that all its spellings mean the same change |
+| ΔlacZ58(M15) | NEB 5-alpha and DH10B: 93 bp removed near codon 11 | NEB paper places it on the Φ80 prophage. Achatz & Skerra 2024: codon 11 joined to codon 43 | Live, machine-checked. A person to check it, and that all its spellings mean the same change |
+| glnV44 (supE44) | NEB 5-alpha: letter 35 of *glnX* is A, normally G. *glnX* is identical to *glnV* | Nothing read yet. An AI worked it out: the change makes the tRNA read UAG stops, which is what an amber suppressor does | Live as an AI guess. An open source, and whether the name covers either copy |
 | fhuA2 | NEB 5-alpha: 1,338 bp added near codon 432 | NEB paper says IS2. The DNA matches no MG1655 mobile element, IS2 included | Someone to resolve the conflict |
 | rfbD1 (was rfbC1) | NEB 5-alpha: 1 bp removed from *rfbD* | NEB paper: a frameshift in *rfbD* | The exact base |
 | luxS11 | NEB 5-alpha: 1 bp removed from *luxS* | NEB paper lists it as defective | The exact base |

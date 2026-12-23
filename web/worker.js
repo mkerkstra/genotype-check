@@ -11,20 +11,21 @@ from genotype_check.alleles import load_alleles
 from genotype_check.label_photo import tidy_label
 from genotype_check.report import write_report
 
+RNA = Path("/app/MG1655_rna_genes.tsv.gz")
 last = None  # the newest label answer, for compare() to add to
 
 def check(label):
     """Check the label against the uploaded genome; return JSON with a result or a plain-English error."""
     global last
     try:
-        last = analyse(Path("/genome"), Path("/app/reference.gb"), Path("/app/alleles.csv"), label or None)
+        last = analyse(Path("/genome"), Path("/app/reference.gb"), Path("/app/alleles.csv"), label or None, rna_file=RNA)
         return json.dumps({"result": last, "text": write_report(last)})
     except (ValueError, OSError) as problem:
         return json.dumps({"error": str(problem).replace("/genome", "This file")})
 
 def compare():
     """Compare every gene in the same genome with MG1655; return JSON with the fuller result."""
-    r = survey_genome(last, Path("/genome"), Path("/app/all_genes.tsv.gz"))
+    r = survey_genome(last, Path("/genome"), Path("/app/all_genes.tsv.gz"), RNA)
     return json.dumps({"result": r, "text": write_report(r)})
 
 def tidy(text):
@@ -49,7 +50,7 @@ async function loadPython() {
 // Our Python and its small tables: [[name, contents], ...]
 async function loadOurFiles() {
   const modules = JSON.parse(new TextDecoder().decode(await download("modules.json")));
-  const names = [...modules.map((m) => `genotype_check/${m}`), "reference.gb", "alleles.csv"];
+  const names = [...modules.map((m) => `genotype_check/${m}`), "reference.gb", "alleles.csv", "MG1655_rna_genes.tsv.gz"];
   return Promise.all(names.map(async (name) => [name, await download(name)]));
 }
 

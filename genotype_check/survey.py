@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from .evidence import SAME_COPY, WORD, Place, Strands, similarity
+from .rna import RnaGene, read_rna_genes
 from .sequences import reverse_complement, translate
 
 STARTS = ("ATG", "GTG", "TTG")  # the usual start codons
@@ -46,7 +47,7 @@ class Change(TypedDict):
     """One line of the survey: a gene, or a run of neighbours lost together."""
 
     genes: list[str]
-    kind: str  # "lost", "broken", "altered" or "unclear"
+    kind: str  # "lost", "broken", "altered", "rna" (an altered RNA) or "unclear"
     what: str
     product: str
 
@@ -61,7 +62,10 @@ class Survey(TypedDict):
     silent: int  # DNA differs but the protein is the same
     skipped: int  # repeated genes we can't tell apart
     changes: list[Change]
-    unchanged: dict[str, str]  # every other gene: "identical", "silent" or "skipped"
+    unchanged: dict[str, str]  # every other gene: "identical", "silent", "skipped" or "unplaced"
+    rna_surveyed: int
+    rna_identical: int
+    rna_unplaced: int  # RNA genes we couldn't find both sides of
 
 
 @dataclass(frozen=True)
@@ -321,7 +325,12 @@ def _describe_lost(
     return "not found: deleted, or missing from the assembly"
 
 
-def survey(genes: list[Gene], elements: dict[str, list[str]], contigs: dict[str, str]) -> Survey:
+def survey(
+    genes: list[Gene],
+    elements: dict[str, list[str]],
+    contigs: dict[str, str],
+    rna_genes: list[RnaGene] | None = None,
+) -> Survey:
     """Compare every gene with the reference, and list what changed."""
     strands: Strands = {}
     for name, dna in contigs.items():
@@ -337,6 +346,9 @@ def survey(genes: list[Gene], elements: dict[str, list[str]], contigs: dict[str,
         skipped=len(repeats),
         changes=[],
         unchanged=dict.fromkeys(sorted(repeats), "skipped"),
+        rna_surveyed=0,
+        rna_identical=0,
+        rna_unplaced=0,
     )
     if sum(g.name in copies for g in usable) < WHOLE_GENOME * len(usable):
         result["problem"] = (
@@ -371,9 +383,28 @@ def survey(genes: list[Gene], elements: dict[str, list[str]], contigs: dict[str,
             result["changes"].append(
                 Change(genes=[gene.name], kind=kind, what=what, product=gene.product)
             )
+    _survey_rna(rna_genes or [], strands, result)
     if result["identical"] < MOSTLY_SAME * len(usable):
         result["warning"] = "Many genes differ from K-12 MG1655. Is this strain really K-12?"
     return result
+
+
+def _survey_rna(genes: list[RnaGene], strands: Strands, result: Survey) -> None:
+    """Add every RNA gene to the result. A gene we can't place isn't listed as a change."""
+    result["rna_surveyed"] = len(genes)
+    products = {g.name: g.product for g in genes}
+    for name, reading in read_rna_genes(genes, strands).items():
+        if reading.state == "identical":
+            result["rna_identical"] += 1
+            result["unchanged"][name] = "identical"
+        elif reading.state == "unplaced":
+            result["rna_unplaced"] += 1
+            result["unchanged"][name] = "unplaced"
+        else:
+            kind = "rna" if reading.state == "altered" else "unclear"
+            result["changes"].append(
+                Change(genes=[name], kind=kind, what=reading.what, product=products[name])
+            )
 
 
 def _several(found: list[tuple[str, str]]) -> tuple[str, str]:

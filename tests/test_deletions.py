@@ -130,7 +130,7 @@ def test_a_stop_is_called_a_stop(look: Look) -> None:
 @pytest.mark.parametrize("label", ["∆(hsdR)1", "hsdRΔ1", "ϕ80∆(hsdR)1"])
 def test_other_spellings_on_a_label_count(look: Look, label: str) -> None:
     small = look(without_codons(12, 42), label=label)[0]
-    assert (small["verdict"], small["written"]) == ("CONFIRMED", label)
+    assert (small["verdict"], small["written"]) == ("FOUND, ON LABEL", label)
 
 
 def test_shipped_table_has_no_name_twice() -> None:
