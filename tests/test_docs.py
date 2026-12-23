@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from genotype_check.__main__ import ROOT
+from genotype_check.alleles import load_alleles
 
 DOCS = [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]
 SPECS = sorted((ROOT / "docs" / "specs").glob("[0-9]*.md"))
@@ -44,6 +45,7 @@ def test_the_page_may_load_only_the_photo_reader_it_uses() -> None:
 PUBLIC_GENOMES = {  # published sequences we mean to share; docs/SOURCES.md credits each one
     "reference/MG1655_all_genes.tsv.gz",
     "reference/MG1655_genes.gb",
+    "reference/MG1655_rna_genes.tsv.gz",
     "web/NEB5alpha.fasta.gz",
     "web/example.fasta",
 }
@@ -57,6 +59,12 @@ def test_no_other_genome_or_paper_is_in_git() -> None:
     )
     files = {f for f in listed.stdout.split("\0") if re.search(kinds, f, re.IGNORECASE)}
     assert files == PUBLIC_GENOMES
+
+
+def test_the_page_lists_every_name_in_the_table() -> None:
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    named = page.split("<dt>By name</dt><dd>")[1].split("</dd>")[0]
+    assert [a.name for a in load_alleles(ROOT / "alleles.csv") if a.name not in named] == []
 
 
 def test_specs_name_real_tests() -> None:

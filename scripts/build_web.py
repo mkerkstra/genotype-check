@@ -25,6 +25,7 @@ def build() -> None:
     shutil.copy(ROOT / "alleles.csv", OUT)
     shutil.copy(ROOT / "reference" / "MG1655_genes.gb", OUT / "reference.gb")
     shutil.copy(ROOT / "reference" / "MG1655_all_genes.tsv.gz", OUT)
+    shutil.copy(ROOT / "reference" / "MG1655_rna_genes.tsv.gz", OUT)
     (OUT / "plan.html").write_text(build_page(ROOT), encoding="utf-8")
     print(f"Built {OUT.name}/ with {sum(f.is_file() for f in OUT.rglob('*'))} files")
 

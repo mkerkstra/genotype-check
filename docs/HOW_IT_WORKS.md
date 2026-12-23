@@ -9,8 +9,9 @@
 |---|---|
 | `alleles.csv` | The biology: which change defines each allele, what it does, who says so |
 | `sequences.py` | Reads genome files, translates DNA |
-| `alleles.py` | Loads the table, and stops if it disagrees with the reference |
+| `alleles.py` | Loads the table, stops if it disagrees with the reference, and works out how sure we are of each row |
 | `evidence.py` | Finds each gene in the assembly and reads the spot that matters |
+| `rna.py` | Compares RNA genes, using the DNA on both sides to tell identical copies apart |
 | `survey.py` | Compares every other gene with MG1655 and describes what changed |
 | `report.py` | Compares the evidence with the label |
 | `__main__.py` | The command line; joins the steps |
@@ -29,6 +30,25 @@
 
 "Deleted" is only used when genes on both sides are on one contig and closer together than in
 MG1655. A stretch missing at the very ends of a file doesn't count. Otherwise it says "not found", because the assembly may just have a gap.
+
+## RNA genes
+
+They make no protein, so `rna.py` compares their DNA letter by letter. Most tRNAs have identical
+copies: *glnV* and *glnX* are the same, so finding one doesn't tell you which it is. Instead, we
+look for the DNA on both sides, in pieces that occur only once in MG1655. If we can't find both
+sides, the gene "couldn't be placed", and that's never shown as a change.
+
+## How sure we are
+
+Two different things can be unclear, and we keep them apart:
+
+- **What the DNA shows.** Unclear DNA is always "can't tell". We never guess here.
+- **What a name means.** Here we show our best answer and label it: checked by a person,
+  machine-checked, from a source but not validated, or an AI guess.
+
+`confidence` in `alleles.py` works the label out from the row. `scripts/check_rows.py` proves that
+the row tells the truth. For the last two labels, a missing change could be our mistake, so the
+report says "expected change not seen" and doesn't call the label wrong.
 
 ## The web page
 

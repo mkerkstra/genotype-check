@@ -152,6 +152,9 @@ def test_label_name_points_to_its_gene_without_naming_the_allele() -> None:
         skipped=0,
         changes=[change],
         unchanged={},
+        rna_surveyed=0,
+        rna_identical=0,
+        rna_unplaced=0,
     )
     found = match_label_genes(["fhuA2", "thi-1", "phoA", "fhuAB"], seen)
     assert [(g["name"], g["gene"]) for g in found] == [("fhuA2", "fhuA")]

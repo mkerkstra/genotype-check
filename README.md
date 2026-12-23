@@ -1,4 +1,4 @@
-<p align="center"><a href="https://genotype-check.vercel.app"><img src="docs/images/banner.svg" width="900" alt="Does your strain match its label? A tube labeled recA1 endA1 relA1 is checked against its genome. recA1 and endA1 are confirmed; relA1 is not there."></a></p>
+<p align="center"><a href="https://genotype-check.vercel.app"><img src="docs/images/banner.svg" width="900" alt="Does your strain match its label? A tube labeled recA1 endA1 relA1 is checked against its genome. recA1 and endA1 are found; the change expected for relA1 is not seen."></a></p>
 
 # Genotype check
 
@@ -18,15 +18,16 @@ genome; it reports the genotype, the evidence, and what it can't tell.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/result-dark.jpg">
-  <img src="docs/images/result-light.jpg" alt="The result for NEB 5-alpha: relA1 is on the label, but not in this genome. recA1 and endA1 are confirmed.">
+  <img src="docs/images/result-light.jpg" alt="The result for NEB 5-alpha: the change expected for relA1 wasn't seen. The other seven names were found, each with how sure we are of it.">
 </picture>
 
 This is the published genome of NEB 5-alpha, a common lab strain. Its supplier lists `relA1`, but the
 genome has a normal *relA*.
 
-- **Named alleles**, such as `recA1`, come from `alleles.csv`. Each has a source.
+- **Named alleles**, such as `recA1`, come from `alleles.csv`. Each says how sure we are of what it means:
+  checked by a person, machine-checked, from a source but not validated, or an AI guess.
 - **Every other gene** is compared with MG1655 and described: deleted, cut short, interrupted by
-  IS5, one amino acid changed. These have no allele name, because DNA alone can't tell you one.
+  IS5, one amino acid changed, or a letter changed in an RNA gene. These have no allele name, because DNA alone can't tell you one.
   See [docs/LEADS.md](docs/LEADS.md) for names we may be able to add.
 
 ## How it decides
@@ -38,29 +39,36 @@ flowchart TD
     B -- Yes --> C{"Is the exact change there?"}
     C -- Yes --> D{"Is it on the label?"}
     C -- No --> E{"Is it on the label?"}
-    D -- Yes --> OK["CONFIRMED"]
+    D -- Yes --> OK["FOUND, ON LABEL"]
     D -- No --> X["FOUND, NOT ON LABEL"]
-    E -- Yes --> N["CLAIMED, NOT FOUND"]
+    E -- Yes --> S{"Are we sure what the name means?"}
+    S -- Yes --> N["CLAIMED, NOT FOUND"]
+    S -- No --> U["EXPECTED CHANGE NOT SEEN"]
     E -- No --> Z["not present"]
     classDef good fill:#e7dcff,stroke:#5b2fb0,color:#24104f
     classDef bad fill:#fdeaf2,stroke:#c2185b,color:#5a0d2c
     classDef unsure fill:#f1f1f4,stroke:#77778a,color:#2b2b36
     class OK good
     class N,X bad
-    class T,Z unsure
+    class T,Z,U unsure
 ```
 
 CAN'T TELL does **not** mean "no mutation". The genome file may have a gap or a break there, the gene
-may be missing, or copies of it may disagree. It's also the answer when no person has confirmed the
-exact change yet, as with `hsdR17`.
+may be missing, or copies of it may disagree.
+
+EXPECTED CHANGE NOT SEEN means that we looked in the right place and it wasn't there, but our idea of
+what the name means isn't validated. So it could be our mistake. Don't throw out a strain over it.
+
+**Think an entry is wrong?** [Tell us the right answer](https://github.com/mkerkstra/genotype-check/issues/new).
+We'd rather be corrected than leave a name out.
 
 ## Tested on three published genomes
 
 | Genome | Named alleles found | Label doesn't match |
 |---|---|---|
 | MG1655 (the reference) | None, and no other changes | |
-| NEB 5-alpha (CP017100) | recA1, endA1, gyrA96 | `relA1`: this genome has a normal *relA* |
-| DH10B (CP000948) | recA1, endA1, relA1 | `galU`: the coding part of *galU* is identical to MG1655 |
+| NEB 5-alpha (CP017100) | recA1, endA1, gyrA96, hsdR17, Δ(lacZ)M15, Δ(argF-lac)169, glnV44 | `relA1`: this genome has a normal *relA* |
+| DH10B (CP000948) | recA1, endA1, relA1, Δ(lacZ)M15 | `galU`: the coding part of *galU* is identical to MG1655 |
 
 These describe the published genomes, not every tube. For NEB 5-alpha, the survey agrees with
 its [genome paper](https://europepmc.org/article/PMC/PMC5105096) on two deletions, two frameshifts
@@ -78,12 +86,9 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then in t
 
 ## Limits
 
-- Five named alleles so far, and three waiting in `candidates.csv` for a person to check. For
-  other label names, it shows any change in the gene they refer to.
+- Eight named alleles so far. No person has checked any of them against its source yet. For other label names, it shows any change in the gene they refer to.
 - Harmless K-12 lab strains only. Other strains get a warning or no survey.
-- 54 repeated genes can't be told apart, and genes for RNA and pseudogenes aren't surveyed.
-- `hsdR17` is always CAN'T TELL for now. We found a paper that gives its exact change, an early
-  stop in *hsdR* (W363*), but a person needs to check it first.
+- 54 repeated protein genes can't be told apart, and pseudogenes aren't surveyed.
 - Needs an assembled genome, not raw reads. Short-read assemblies often break at
   insertions, so `relA1` may come back as CAN'T TELL.
 - Not checked: plasmids, F factor, phages, and DNA between genes.

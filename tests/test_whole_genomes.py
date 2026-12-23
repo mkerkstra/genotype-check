@@ -13,8 +13,11 @@ from functools import cache
 import pytest
 
 from genotype_check.__main__ import ROOT, analyse
+from genotype_check.alleles import load_alleles
+from genotype_check.rna import load_rna_genes
 from genotype_check.sequences import read_fasta
 from genotype_check.survey import Change, Survey, load_genes, survey
+from scripts.check_rows import seen_in
 
 DATA = ROOT / "data"
 pytestmark = pytest.mark.skipif(
@@ -26,7 +29,8 @@ pytestmark = pytest.mark.skipif(
 @cache
 def surveyed(name: str) -> Survey:
     genes, elements = load_genes(ROOT / "reference" / "MG1655_all_genes.tsv.gz")
-    return survey(genes, elements, read_fasta(DATA / name))
+    rna_genes = load_rna_genes(ROOT / "reference" / "MG1655_rna_genes.tsv.gz")
+    return survey(genes, elements, read_fasta(DATA / name), rna_genes)
 
 
 def change(result: Survey, gene: str) -> Change:
@@ -37,6 +41,7 @@ def test_mg1655_matches_itself() -> None:
     result = surveyed("MG1655.fasta")
     assert result["changes"] == []
     assert result["identical"] == result["surveyed"]
+    assert result["rna_identical"] == result["rna_surveyed"] == 215
 
 
 @pytest.mark.parametrize("gene", ["fhuA", "phoA", "thiE", "recA", "endA", "gyrA", "hsdR"])
@@ -84,7 +89,7 @@ def test_dh10b_really_has_relA1() -> None:
     """The only real strain here that should carry relA1, so the only real test of finding it."""
     small, table = ROOT / "reference" / "MG1655_genes.gb", ROOT / "alleles.csv"
     result = analyse(DATA / "DH10B.fasta", small, table)
-    assert result["found"] == ["endA1", "recA1", "relA1"]
+    assert result["found"] == ["endA1", "recA1", "relA1", "Δ(lacZ)M15"]
 
 
 @pytest.mark.parametrize("gene", ["mrr", "hsdR", "hsdM", "hsdS", "mcrB", "araB", "leuA", "cynR"])
@@ -110,3 +115,18 @@ def test_dh10b_labels_that_do_not_match() -> None:
 
 def test_dh10b_rpsL_is_K43R() -> None:
     assert change(surveyed("DH10B.fasta"), "rpsL")["what"] == "K43R"
+
+
+def test_neb_5_alpha_changed_glutamine_trna() -> None:
+    """The label says glnV44. The changed glutamine tRNA is glnX, glnV's identical twin.
+
+    Written after we first saw the change, so it guards the answer but doesn't prove it.
+    """
+    changes = {g: c["what"] for c in surveyed("NEB5alpha.fasta")["changes"] for g in c["genes"]}
+    assert changes["glnX"] == "letter 35 is A, normally G"
+    assert "glnV" not in changes
+
+
+def test_every_row_says_truthfully_which_genomes_have_it() -> None:
+    table = load_alleles(ROOT / "alleles.csv")
+    assert {a.name: a.seen_in for a in table} == seen_in()

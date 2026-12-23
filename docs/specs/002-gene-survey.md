@@ -9,11 +9,14 @@ have no source for. People still want to see what changed.
 ## What it does
 - **In:** the same genome.
 - **Out:** a line for each changed gene: deleted, cut short, interrupted, or an amino acid changed.
-- Covers 4,235 genes. For a label name we can't check, it shows any change in that gene.
+- Covers 4,235 protein genes and 215 RNA genes. An RNA gene is found by the DNA on both sides, because
+  many have identical copies.
+- For a label name we can't check, it shows any change in that gene.
 
 ## What it doesn't do
 - **Give a change an allele name.** It says "fhuA has extra DNA", never "this is fhuA2".
-- Cover RNA genes, pseudogenes, DNA between genes, or 54 repeated genes that can't be told apart.
+- Say what a changed RNA letter does.
+- Cover pseudogenes, DNA between genes, or 54 repeated protein genes that can't be told apart.
 - Survey a genome that isn't K-12 or is mostly missing.
 
 ## How we'll know it works
@@ -22,6 +25,7 @@ have no source for. People still want to see what changed.
 |---|---|---|
 | MG1655 against itself: no changes | It's the reference | `test_mg1655_matches_itself` |
 | NEB 5-alpha: 97.2 kb gone from *mmuP*, and six more changes | Its genome paper | `test_neb_5_alpha_matches_its_genome_paper` |
+| NEB 5-alpha's label says glnV44, so a glutamine tRNA should be changed | Its label | `test_neb_5_alpha_changed_glutamine_trna` |
 | A gap between contigs isn't called a deletion | Our rule | `test_missing_between_contigs_is_not_called_deleted` |
 
 The whole-genome tests need `scripts/fetch_genomes.py` first. On GitHub, the "whole-genomes" job
